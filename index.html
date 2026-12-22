@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welldone Health — RxFlow Prescription UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- ==================== TOP BAR ==================== -->
+    <header class="topbar" role="banner">
+      <button
+        type="button"
+        class="brand-logo-btn"
+        id="brandHomeBtn"
+        title="Return to Welcome Screen"
+        aria-label="Welldone Health Home"
+      >
+        <img
+          src="assets/a82dac57b43d893c.png"
+          alt="Welldone Health"
+          class="brand-logo-img"
+          width="143"
+          height="59"
+        />
+      </button>
+
+      <div class="topbar-spacer"></div>
+
+      <div class="topbar-actions">
+        <!-- Notification Bell -->
+        <div class="popover-anchor">
+          <button
+            type="button"
+            class="bell-btn"
+            id="bellBtn"
+            aria-haspopup="true"
+            aria-expanded="false"
+            title="Notifications"
+          >
+            <img
+              src="assets/6dcc68e94b8fb665.svg"
+              alt="Notifications"
+              width="36"
+              height="36"
+            />
+            <span class="bell-badge" id="bellUnreadCount" hidden></span>
+          </button>
+          <div class="dropdown-menu notif-popover" id="notifPopover" hidden>
+            <div class="dropdown-header">
+              <div>
+                <h3 class="dropdown-title">Notifications</h3>
+                <p class="dropdown-sub" id="notifSummaryText">All caught up</p>
+              </div>
+              <button type="button" class="link-btn" id="markAllReadBtn">
+                Mark all read
+              </button>
+            </div>
+            <div class="notif-list" id="notifList"></div>
+          </div>
+        </div>
+
+        <!-- Clinic Switcher -->
+        <div class="popover-anchor">
+          <button
+            type="button"
+            class="clinic-switcher-btn"
+            id="clinicSwitcherBtn"
+            aria-haspopup="true"
+            aria-expanded="false"
+            title="Switch Clinic"
+          >
+            <img
+              src="assets/547a1458d6acf283.svg"
+              alt=""
+              width="24"
+              height="24"
+            />
+            <span id="activeClinicName">Krishana Clinic</span>
+          </button>
+          <div class="dropdown-menu clinic-popover" id="clinicPopover" hidden>
+            <div class="dropdown-header">
+              <h3 class="dropdown-title">Switch Clinic</h3>
+            </div>
+            <div class="clinic-options" id="clinicOptionsList"></div>
+            <div class="dropdown-footer">
+              <button type="button" class="ghost-btn full-width" id="addClinicFromMenuBtn">
+                + Add New Clinic
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Create ABHA -->
+        <button
+          type="button"
+          class="create-abha-btn"
+          id="createAbhaHeaderBtn"
+          title="Create or link ABHA Health ID"
+        >
+          <span class="abha-emblem-crop" aria-hidden="true">
+            <img src="assets/e336b0919983ea87.png" alt="" />
+          </span>
+          <span class="create-abha-label">Create ABHA</span>
+        </button>
+
+        <!-- Profile Avatar (NK) -->
+        <div class="popover-anchor">
+          <button
+            type="button"
+            class="name-tag-btn"
+            id="profileBtn"
+            aria-haspopup="true"
+            aria-expanded="false"
+            title="Doctor Profile"
+          >
+            <span id="avatarInitials">NK</span>
+          </button>
+          <div class="dropdown-menu profile-popover" id="profilePopover" hidden>
+            <div class="profile-popover-head">
+              <div class="name-tag-sm" id="profileInitialsSm">NK</div>
+              <div>
+                <div class="profile-name" id="profileDoctorName">Dr ABC Nandre</div>
+                <div class="profile-meta" id="profileDoctorMeta">MBBS, MD · Reg #MH-48291</div>
+              </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="menu-item" data-go-view="settings">
+              Clinic &amp; Profile Settings
+            </button>
+            <button type="button" class="menu-item" id="quickAddPatientBtn">
+              Register New Patient
+            </button>
+            <button type="button" class="menu-item" id="openAbhaFromProfileBtn">
+              ABHA Health Card Studio
+            </button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="menu-item danger" id="resetDemoBtn">
+              Reset Demo Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== BODY SHELL ==================== -->
+    <div class="workspace-row">
+      <!-- Left Sidebar -->
+      <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+        <div class="sidebar-top">
+          <button
+            type="button"
+            class="sidebar-toggle-btn"
+            id="sidebarToggleBtn"
+            aria-label="Toggle sidebar"
+            aria-expanded="false"
+            title="Expand / Collapse sidebar"
+          >
+            <span class="sidebar-toggle-icon">
+              <img
+                src="assets/907b07aebbf1e147.svg"
+                alt=""
+                width="21.53"
+                height="21.5"
+              />
+            </span>
+          </button>
+        </div>
+
+        <!-- Expandable Quick Search (visible when expanded) -->
+        <div class="sidebar-quick-search" id="sidebarQuickSearchWrap">
+          <input
+            type="search"
+            id="sidebarSearchInput"
+            class="input-control sm"
+            placeholder="Search patient... (Ctrl+K)"
+            aria-label="Quick search patients"
+          />
+          <button
+            type="button"
+            class="btn-primary sm full-width"
+            id="sidebarAddQueueBtn"
+          >
+            + Add to Queue
+          </button>
+        </div>
+
+        <!-- Main Nav Items -->
+        <nav class="sidebar-nav" aria-label="Sections">
+          <button
+            type="button"
+            class="nav-item"
+            data-view="dashboard"
+            title="Dashboard"
+          >
+            <span class="nav-icon">
+              <img
+                src="assets/101ac5db598ee930.svg"
+                alt=""
+                width="24"
+                height="24"
+              />
+            </span>
+            <span class="nav-label">Dashboard</span>
+          </button>
+
+          <button
+            type="button"
+            class="nav-item active"
+            data-view="rx"
+            data-home-highlight="true"
+            title="RxFlow Prescriptions"
+          >
+            <span class="nav-icon">
+              <img
+                src="assets/a66b638970dca3b7.svg"
+                alt=""
+                width="24"
+                height="24"
+              />
+            </span>
+            <span class="nav-label">Prescriptions (Rx)</span>
+          </button>
+
+          <button
+            type="button"
+            class="nav-item"
+            data-view="billing"
+            title="Billing & Payments"
+          >
+            <span class="nav-icon">
+              <img
+                src="assets/4b839626934fed2e.svg"
+                alt=""
+                width="24"
+                height="24"
+              />
+            </span>
+            <span class="nav-label">Billing (₹)</span>
+          </button>
+
+          <button
+            type="button"
+            class="nav-item"
+            data-view="patients"
+            title="Patients Directory"
+          >
+            <span class="nav-icon">
+              <img
+                src="assets/ff31f84304619691.svg"
+                alt=""
+                width="23.59"
+                height="15.01"
+              />
+            </span>
+            <span class="nav-label">Patients</span>
+          </button>
+        </nav>
+
+        <!-- Bottom Pinned ABHA & Settings -->
+        <div class="sidebar-bottom">
+          <button
+            type="button"
+            class="abha-badge-btn"
+            id="abhaSidebarBtn"
+            title="ABHA Health ID Studio"
+          >
+            <img
+              src="assets/739c62987cb684f0.svg"
+              alt="ABHA"
+              width="38"
+              height="32"
+              class="abha-badge-icon"
+            />
+            <span class="abha-badge-text">ABHA</span>
+          </button>
+
+          <button
+            type="button"
+            class="nav-item settings-nav"
+            data-view="settings"
+            title="Settings"
+          >
+            <span class="nav-icon">
+              <img
+                src="assets/0276096d93962367.svg"
+                alt=""
+                width="20.73"
+                height="21.88"
+              />
+            </span>
+            <span class="nav-label">Settings</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Card Area -->
+      <main class="main-container" id="mainContainer">
+        <!-- ================= VIEW: WELCOME (EXACT FIGMA MATCH) ================= -->
+        <section class="main-card welcome-card view active" id="view-welcome" aria-label="Welcome">
+          <div class="welcome-copy">
+            <h1 class="welcome-title" id="welcomeTitle">
+              Welcome to Welldone, Dr ABC Nandre
+            </h1>
+            <p class="welcome-subtitle">
+              Start by adding patients to the queue or searching for your patients on the left sidebar
+            </p>
+          </div>
+
+          <div class="welcome-illustration">
+            <img
+              src="assets/274cf3fa6e3fd772.png"
+              alt="Doctor reviewing medical scan"
+              width="438"
+              height="438"
+              class="doctor-bro-img"
+            />
+          </div>
+
+          <button type="button" class="get-started-btn" id="getStartedBtn">
+            <span>Get Started</span>
+            <img
+              src="assets/0f69e80f19f63923.svg"
+              alt=""
+              width="24"
+              height="24"
+            />
+          </button>
+        </section>
+
+        <!-- ================= VIEW: PATIENT QUEUE BOARD (CARDS & DETAILS) ================= -->
+        <section class="main-card queue-board-card view" id="view-queue-board" aria-label="Patient Queue Board" hidden>
+          <!-- Top Pill Header Bar -->
+          <div class="qb-topbar">
+            <div class="qb-doc-meta">
+              <h1 class="qb-doc-name" id="qbDoctorName">Dr. Rakesh Nandre</h1>
+              <p class="qb-date-sub" id="qbSubtitle">16 April 2026 (Queue)</p>
+            </div>
+
+            <!-- Center Segmented Tabs -->
+            <div class="qb-tabs" id="qbTabs" role="tablist" aria-label="Queue status tabs">
+              <button type="button" class="qb-tab active" data-qbtab="queue" role="tab" aria-selected="true">
+                <span>Queue</span>
+                <span class="qb-count-pill blue" id="qbQueueCount">5</span>
+              </button>
+              <button type="button" class="qb-tab" data-qbtab="recent" role="tab" aria-selected="false">
+                <span>Recent</span>
+              </button>
+              <button type="button" class="qb-tab" data-qbtab="delay" role="tab" aria-selected="false">
+                <span>Delay</span>
+                <span class="qb-count-pill orange" id="qbDelayCount">1</span>
+              </button>
+            </div>
+
+            <!-- Right View Dropdown -->
+            <div class="popover-anchor">
+              <button
+                type="button"
+                class="qb-view-btn"
+                id="qbViewDropdownBtn"
+                aria-haspopup="true"
+                aria-expanded="false"
+              >
+                <img src="assets/101ac5db598ee930.svg" alt="" width="18" height="18" />
+                <span id="qbViewBtnLabel">View</span>
+                <svg class="qb-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <div class="qb-view-menu" id="qbViewMenu" hidden>
+                <button type="button" class="qb-view-option active" data-qbmode="cards">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="2" y="3" width="3" height="2" rx="0.6" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M7 4H14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                    <rect x="2" y="7" width="3" height="2" rx="0.6" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M7 8H14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                    <rect x="2" y="11" width="3" height="2" rx="0.6" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M7 12H14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                  </svg>
+                  <span>Cards</span>
+                </button>
+                <button type="button" class="qb-view-option" data-qbmode="details">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="2" y="3" width="4" height="4" rx="1" stroke="currentColor" stroke-width="1.3" />
+                    <rect x="2" y="9" width="4" height="4" rx="1" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M8.5 4.2H14M8.5 6.2H12M8.5 10.2H14M8.5 12.2H12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                  </svg>
+                  <span>Details</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cards View Grid -->
+          <div class="qb-cards-grid" id="qbCardsGrid"></div>
+
+          <!-- Details Table View -->
+          <div class="qb-details-panel" id="qbDetailsPanel" hidden>
+            <div class="table-scroll">
+              <table class="qb-table">
+                <thead>
+                  <tr>
+                    <th>TOKEN NO</th>
+                    <th>PATIENT NAME</th>
+                    <th>VISIT TYPE</th>
+                    <th>CONTACT NUMBER</th>
+                    <th>ABHA ID</th>
+                    <th>ABHA STATUS</th>
+                    <th>PAYMENT STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="qbTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: PATIENT PROFILE DASHBOARD ================= -->
+        <section class="main-card pp-card view" id="view-patient-profile" aria-label="Patient Profile Dashboard" hidden>
+          <!-- Top Patient Header Bar -->
+          <div class="pp-topbar" id="ppTopbar"></div>
+
+          <!-- Top Row: 3 Equal Cards -->
+          <div class="pp-row-top">
+            <!-- Quick Actions -->
+            <div class="pp-widget" data-widget="quick-actions">
+              <div class="pp-widget-head">
+                <div class="pp-widget-title-group">
+                  <span class="pp-icon-box" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 class="pp-widget-title">Quick Actions</h2>
+                    <p class="pp-widget-sub">Common Tasks for this visit</p>
+                  </div>
+                </div>
+                <span class="pp-drag-grip" aria-hidden="true">⋮⋮</span>
+              </div>
+              <div class="pp-qa-buttons">
+                <button type="button" class="btn-primary full-width pp-big-btn" id="ppNewCaseBtn">+ New Case Study</button>
+                <button type="button" class="btn-secondary full-width pp-big-btn outlined" id="ppFollowupBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 8v4l2.5 1.5M3.05 11a9 9 0 1 1 .5 4m-.5-4H7m-3.95 0V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>Last Case Follow - up</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ABHA Health Records -->
+            <div class="pp-widget" data-widget="abha-records">
+              <div class="pp-widget-head">
+                <div class="pp-widget-title-group">
+                  <span class="pp-icon-box" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <rect x="5" y="3" width="14" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+                      <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 class="pp-widget-title">ABHA Health Records</h2>
+                    <p class="pp-widget-sub">Consent - based Record sharing · ABDM</p>
+                  </div>
+                </div>
+                <span class="pp-drag-grip" aria-hidden="true">⋮⋮</span>
+              </div>
+              <div id="ppAbhaRecordsBody" class="pp-widget-body"></div>
+            </div>
+
+            <!-- EHR Documents -->
+            <div class="pp-widget" data-widget="ehr-docs">
+              <div class="pp-widget-head">
+                <div class="pp-widget-title-group">
+                  <span class="pp-icon-box" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                      <path d="M14 3v5h5M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 class="pp-widget-title">EHR Documents</h2>
+                    <p class="pp-widget-sub">Uploaded files for this patient</p>
+                  </div>
+                </div>
+                <span class="pp-drag-grip" aria-hidden="true">⋮⋮</span>
+              </div>
+              <div id="ppEhrDocsBody" class="pp-widget-body"></div>
+              <input type="file" id="ppEhrFileInput" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+            </div>
+          </div>
+
+          <!-- Lower Bento Grid: Trends + (Growth / History) on Left, Vaccination Spanning Right -->
+          <div class="pp-row-bento">
+            <!-- Left Column -->
+            <div class="pp-bento-left">
+              <!-- Patient Health Trends -->
+              <div class="pp-widget pp-trends-card" data-widget="health-trends">
+                <div class="pp-widget-head">
+                  <div class="pp-widget-title-group">
+                    <span class="pp-icon-box" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 20s-7-4.5-8.5-9A4.8 4.8 0 0 1 12 6.5 4.8 4.8 0 0 1 20.5 11C19 15.5 12 20 12 20z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                        <path d="M7.5 12h2.2l1.3-2.5 2 5 1.3-2.5h2.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </span>
+                    <h2 class="pp-widget-title">Patient Health Trends</h2>
+                  </div>
+                  <div class="pp-head-tools">
+                    <button type="button" class="pp-circle-btn" id="ppToggleTrendVisBtn" title="View all past vitals & recent values">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.8"/>
+                        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="pp-circle-btn" id="ppAddVitalBtn" title="Record vitals reading">+</button>
+                    <span class="pp-drag-grip" aria-hidden="true">⋮⋮</span>
+                  </div>
+                </div>
+                <div class="pp-trends-subbar">
+                  <div class="filter-tabs" id="ppTrendTabs">
+                    <button type="button" class="tab-chip active" data-trendtab="vitals">Vitals</button>
+                    <button type="button" class="tab-chip" data-trendtab="cbc">Investigations (CBC)</button>
+                  </div>
+                  <div class="pp-legend" id="ppTrendLegend"></div>
+                </div>
+                <div id="ppTrendsBody" class="pp-trends-body"></div>
+              </div>
+
+              <!-- Sub-row: Growth Chart & Past History -->
+              <div class="pp-sub-row">
+                <!-- Growth Chart -->
+                <div class="pp-widget" data-widget="growth-chart">
+                  <div class="pp-widget-head">
+                    <div class="pp-widget-title-group">
+                      <span class="pp-icon-box" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                          <path d="M4 19h16M5 15l4-4 4 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path d="M16 7h3v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </span>
+                      <h2 class="pp-widget-title">Growth Chart</h2>
+                    </div>
+                    <span class="pp-drag-grip" aria-hidden="true">⋮⋮</span>
+                  </div>
+                  <div id="ppGrowthBody" class="pp-widget-body"></div>
+                </div>
+
+                <!-- Past History -->
+                <div class="pp-widget" data-widget="past-history">
+                  <div class="pp-widget-head">
+                    <div class="pp-widget-title-group">
+                      <span class="pp-icon-box" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                          <path d="M12 7v5l3 2M3.5 11a8.5 8.5 0 1 1 .8 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path d="M3 6v5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </span>
+                      <div>
+                        <h2 class="pp-widget-title">Past History</h2>
+                        <p class="pp-widget-sub">Past Records for this patient</p>
+                      </div>
+                    </div>
+                    <span class="pp-drag-grip" aria-hidden="true">⋮⋮</span>
+                  </div>
+                  <div id="ppHistoryBody" class="pp-widget-body"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Vaccination Chart (Tall Card) -->
+            <div class="pp-widget pp-vax-card" data-widget="vaccination-chart">
+              <div class="pp-widget-head">
+                <div class="pp-widget-title-group">
+                  <span class="pp-icon-box" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path d="M12 3l7 3v5c0 4.8-3 8.5-7 10-4-1.5-7-5.2-7-10V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                      <path d="M9.5 12l1.8 1.8 3.5-3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <h2 class="pp-widget-title">Vaccination Chart</h2>
+                </div>
+                <span class="pp-drag-grip" aria-hidden="true">⋮⋮</span>
+              </div>
+              <div id="ppVaccinationBody" class="pp-widget-body pp-vax-body"></div>
+            </div>
+          </div>
+
+          <!-- Optional Dental Chart Card (Toggled via Manage Cards) -->
+          <div class="pp-widget pp-dental-card" data-widget="dental-chart" hidden>
+            <div class="pp-widget-head">
+              <div class="pp-widget-title-group">
+                <span class="pp-icon-box" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M7.5 4.5C5.6 4.5 4.5 6 4.5 8.2c0 2.6.9 4.5 1.8 7.5.5 1.8 1.2 3.8 2.4 3.8 1 0 1.4-2.2 1.8-4 .3-1.2.8-1.8 1.5-1.8s1.2.6 1.5 1.8c.4 1.8.8 4 1.8 4 1.2 0 1.9-2 2.4-3.8.9-3 1.8-4.9 1.8-7.5 0-2.2-1.1-3.7-3-3.7-1.7 0-2.7.9-4.5.9s-2.8-.9-4.5-.9z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="pp-widget-title">Dental chart</h2>
+                </div>
+              </div>
+              <span class="pp-drag-grip" aria-hidden="true">⋮⋮</span>
+            </div>
+            <div id="ppDentalBody" class="pp-widget-body"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: NEW CASE STUDY EMR (SCREENSHOTS 5–8) ================= -->
+        <section class="main-card cs-card view" id="view-case-study" aria-label="New Case Study EMR" hidden>
+          <!-- Sticky Top Header -->
+          <div class="cs-topbar" id="csTopbar"></div>
+
+          <!-- Follow-up Banner -->
+          <div class="cs-timeline-wrap">
+            <div class="cs-followup-banner" id="csFollowupBanner">
+              <span class="cs-amber-dot"></span>
+              <span id="csFollowupText">Today's Follow-up: Scheduled for 30/04/2026</span>
+            </div>
+
+            <!-- 11 Color-Coded Collapsible EMR Accordion Sections -->
+            <div class="cs-accordion" id="csAccordion"></div>
+
+            <!-- Past Visits Timeline Cards -->
+            <div class="cs-past-header" id="csPastVisitsHeader"></div>
+            <div class="cs-past-visits" id="csPastVisitsList"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: CASE STUDY PRINT PREVIEW (SCREENSHOTS 1–2) ================= -->
+        <section class="main-card csp-card view" id="view-case-preview" aria-label="Prescription Print Preview" hidden>
+          <div class="csp-topbar">
+            <div class="csp-top-left">
+              <span class="pp-icon-box" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                  <rect x="6" y="14" width="12" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                </svg>
+              </span>
+              <h1 class="screen-title sm">Print Preview</h1>
+            </div>
+
+            <div class="csp-top-actions">
+              <button type="button" class="btn-secondary sm" id="cspEditAgainBtn">↩ Edit again</button>
+              <button type="button" class="btn-secondary sm" id="cspSaveTemplateBtn">💾 Save as template</button>
+              <select id="cspLangSelect" class="input-control sm" style="width:152px;" aria-label="Select prescription language">
+                <option value="en">Select language (EN)</option>
+                <option value="hi">Hindi (हिन्दी)</option>
+                <option value="mr">Marathi (मराठी)</option>
+              </select>
+              <button type="button" class="btn-primary sm" id="cspSubmitPrintBtn" style="height:38px;padding:0 18px;">🖨 Submit &amp; Print</button>
+            </div>
+          </div>
+
+          <div class="csp-split">
+            <div class="csp-sheet-wrap" id="cspPreviewSheetHost"></div>
+
+            <!-- Right Reference Doctor Sidebar -->
+            <aside class="csp-ref-panel" aria-label="Reference Doctor">
+              <div class="csp-ref-head">
+                <h2 class="section-head">Reference Doctor</h2>
+                <button type="button" class="btn-secondary sm" id="cspAddRefDocBtn">+ Create New</button>
+              </div>
+              <input type="search" id="cspRefSearchInput" class="input-control sm" placeholder="Search name or speciality..." />
+              <div class="csp-ref-list" id="cspRefDoctorList"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: DASHBOARD ================= -->
+        <section class="main-card workspace-card view" id="view-dashboard" aria-label="Dashboard" hidden>
+          <div class="view-header">
+            <div>
+              <h1 class="screen-title">Clinic Dashboard</h1>
+              <p class="screen-caption" id="dashboardSubtitle">Overview for Krishana Clinic</p>
+            </div>
+            <div class="header-btn-group">
+              <button type="button" class="btn-secondary" id="dashAddPatientBtn">+ Register Patient</button>
+              <button type="button" class="btn-primary" id="dashStartRxBtn">Open Rx Queue</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="dashboard-split">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2 class="section-head">Today's Patient Queue</h2>
+                <button type="button" class="link-btn" data-go-view="rx">Manage Queue →</button>
+              </div>
+              <div id="dashQueueList" class="compact-list"></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2 class="section-head">Weekly Consultations</h2>
+                <span class="caption-pill">Last 7 Days</span>
+              </div>
+              <div id="dashChartContainer" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 class="section-head">Quick Actions</h2>
+              <span class="caption-pill">Welldone Clinic System</span>
+            </div>
+            <div class="quick-actions-grid">
+              <button type="button" class="qa-tile" data-action="new-queue">
+                <span class="qa-badge info">Rx</span>
+                <strong>Add to Queue</strong>
+                <span>Check in a walk-in patient</span>
+              </button>
+              <button type="button" class="qa-tile" data-action="open-rx">
+                <span class="qa-badge brand">✎</span>
+                <strong>Write Prescription</strong>
+                <span>Open RxFlow composer</span>
+              </button>
+              <button type="button" class="qa-tile" data-action="new-invoice">
+                <span class="qa-badge success">₹</span>
+                <strong>Create Invoice</strong>
+                <span>Record consultation fee</span>
+              </button>
+              <button type="button" class="qa-tile" data-action="open-abha">
+                <span class="qa-badge warning">ID</span>
+                <strong>Create ABHA</strong>
+                <span>Generate or link ABDM ID</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: RXFLOW PRESCRIPTION ================= -->
+        <section class="main-card workspace-card rx-workspace view" id="view-rx" aria-label="RxFlow Prescriptions" hidden>
+          <div class="view-header compact">
+            <div>
+              <h1 class="screen-title">RxFlow Prescription Workspace</h1>
+              <p class="screen-caption" id="rxClinicCaption">Krishana Clinic · Active Queue &amp; Digital Rx</p>
+            </div>
+            <div class="header-btn-group">
+              <button type="button" class="btn-secondary" id="rxBackToProfileBtn">← Patient Profile</button>
+              <button type="button" class="btn-secondary" id="rxBackToBoardBtn">Queue Board</button>
+              <button type="button" class="btn-secondary" id="rxAddQueueBtn">+ Add to Queue</button>
+              <button type="button" class="btn-secondary" id="rxPrintBtn">Preview / Print Rx</button>
+              <button type="button" class="btn-primary" id="rxSaveBtn">Save Prescription</button>
+            </div>
+          </div>
+
+          <div class="rx-layout">
+            <!-- Patient Queue Column -->
+            <aside class="queue-panel" aria-label="Patient Queue">
+              <div class="queue-panel-head">
+                <h2 class="section-head">Queue (<span id="queueCountLabel">0</span>)</h2>
+                <button type="button" class="icon-pill-btn" id="queueMiniAddBtn" title="Add patient to queue">+</button>
+              </div>
+              <input
+                type="search"
+                id="queueSearchInput"
+                class="input-control sm"
+                placeholder="Search name, phone, UHID..."
+              />
+              <div class="filter-tabs" id="queueStatusTabs">
+                <button type="button" class="tab-chip active" data-qfilter="all">All</button>
+                <button type="button" class="tab-chip" data-qfilter="waiting">Waiting</button>
+                <button type="button" class="tab-chip" data-qfilter="in-consult">Active</button>
+                <button type="button" class="tab-chip" data-qfilter="done">Done</button>
+              </div>
+              <div class="queue-list" id="queueList"></div>
+            </aside>
+
+            <!-- Active Prescription Composer -->
+            <div class="rx-composer" id="rxComposer">
+              <div id="rxEmptyState" class="empty-state" hidden>
+                <h3>Select a patient from the queue</h3>
+                <p>Choose a patient on the left or add a new patient to start writing a digital prescription.</p>
+                <button type="button" class="btn-primary" id="rxEmptyAddBtn">+ Add Patient to Queue</button>
+              </div>
+
+              <div id="rxEditorBody">
+                <!-- Patient Banner -->
+                <div class="patient-banner" id="activePatientBanner"></div>
+
+                <!-- Templates Bar -->
+                <div class="template-bar">
+                  <span class="field-label inline">Quick Templates:</span>
+                  <div class="chip-row" id="rxTemplatesRow"></div>
+                </div>
+
+                <!-- Vitals Strip -->
+                <div class="panel-card inner-card">
+                  <div class="panel-head tight">
+                    <h3 class="label-head">Vitals</h3>
+                    <span class="caption-pill" id="bmiReadout">BMI: —</span>
+                  </div>
+                  <div class="vitals-grid">
+                    <label class="field-stack">
+                      <span>BP (mmHg)</span>
+                      <input type="text" id="vitalBP" class="input-control sm" placeholder="120/80" />
+                    </label>
+                    <label class="field-stack">
+                      <span>Pulse (bpm)</span>
+                      <input type="number" id="vitalPulse" class="input-control sm" placeholder="76" />
+                    </label>
+                    <label class="field-stack">
+                      <span>Temp (°F)</span>
+                      <input type="number" step="0.1" id="vitalTemp" class="input-control sm" placeholder="98.6" />
+                    </label>
+                    <label class="field-stack">
+                      <span>SpO₂ (%)</span>
+                      <input type="number" id="vitalSpo2" class="input-control sm" placeholder="98" />
+                    </label>
+                    <label class="field-stack">
+                      <span>Weight (kg)</span>
+                      <input type="number" step="0.1" id="vitalWeight" class="input-control sm" placeholder="68" />
+                    </label>
+                    <label class="field-stack">
+                      <span>Height (cm)</span>
+                      <input type="number" id="vitalHeight" class="input-control sm" placeholder="170" />
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Complaints & Diagnosis -->
+                <div class="two-col-grid">
+                  <div class="panel-card inner-card">
+                    <h3 class="label-head">Chief Complaints / Symptoms</h3>
+                    <div class="tag-input-row">
+                      <input type="text" id="complaintInput" class="input-control sm" placeholder="Add symptom & press Enter" />
+                      <button type="button" class="btn-secondary sm" id="addComplaintBtn">Add</button>
+                    </div>
+                    <div class="chip-row removable" id="complaintChips"></div>
+                    <div class="suggestion-row" id="complaintSuggestions"></div>
+                  </div>
+
+                  <div class="panel-card inner-card">
+                    <h3 class="label-head">Diagnosis</h3>
+                    <div class="tag-input-row">
+                      <input type="text" id="diagnosisInput" class="input-control sm" placeholder="Add diagnosis & press Enter" />
+                      <button type="button" class="btn-secondary sm" id="addDiagnosisBtn">Add</button>
+                    </div>
+                    <div class="chip-row removable" id="diagnosisChips"></div>
+                    <div class="suggestion-row" id="diagnosisSuggestions"></div>
+                  </div>
+                </div>
+
+                <!-- Medications Builder -->
+                <div class="panel-card inner-card">
+                  <div class="panel-head tight">
+                    <h3 class="label-head">℞ Medications</h3>
+                    <button type="button" class="btn-secondary sm" id="addMedRowBtn">+ Add Medicine</button>
+                  </div>
+                  <div class="table-scroll">
+                    <table class="rx-table">
+                      <thead>
+                        <tr>
+                          <th style="width: 28%;">Medicine &amp; Strength</th>
+                          <th style="width: 14%;">Dose / Form</th>
+                          <th style="width: 14%;">Frequency</th>
+                          <th style="width: 15%;">Timing</th>
+                          <th style="width: 11%;">Days</th>
+                          <th style="width: 12%;">Qty / Notes</th>
+                          <th style="width: 6%;"></th>
+                        </tr>
+                      </thead>
+                      <tbody id="medsTableBody"></tbody>
+                    </table>
+                  </div>
+                  <datalist id="medicineCatalogList"></datalist>
+                </div>
+
+                <!-- Investigations & Advice -->
+                <div class="two-col-grid">
+                  <div class="panel-card inner-card">
+                    <h3 class="label-head">Lab Investigations / Tests</h3>
+                    <div class="tag-input-row">
+                      <input type="text" id="labInput" class="input-control sm" placeholder="e.g., CBC, HbA1c, Chest X-Ray" />
+                      <button type="button" class="btn-secondary sm" id="addLabBtn">Add</button>
+                    </div>
+                    <div class="chip-row removable" id="labChips"></div>
+                    <div class="suggestion-row" id="labSuggestions"></div>
+                  </div>
+
+                  <div class="panel-card inner-card">
+                    <h3 class="label-head">Clinical Advice &amp; Follow-up</h3>
+                    <textarea
+                      id="rxAdviceInput"
+                      class="input-control textarea-sm"
+                      rows="3"
+                      placeholder="Rest, hydration, dietary precautions..."
+                    ></textarea>
+                    <label class="field-inline mt-8">
+                      <span>Follow-up Date</span>
+                      <input type="date" id="rxFollowupInput" class="input-control sm" />
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Action Bar -->
+                <div class="rx-footer-bar">
+                  <div class="rx-footer-left">
+                    <button type="button" class="btn-secondary" id="rxCompleteConsultBtn">✓ Mark Completed</button>
+                    <button type="button" class="btn-secondary" id="rxCreateBillBtn">₹ Generate Bill</button>
+                  </div>
+                  <div class="rx-footer-right">
+                    <button type="button" class="btn-secondary" id="rxClearDraftBtn">Clear Form</button>
+                    <button type="button" class="btn-primary" id="rxSaveAndPrintBtn">Save &amp; Print Rx</button>
+                  </div>
+                </div>
+
+                <!-- Past Rx History -->
+                <div class="panel-card inner-card">
+                  <div class="panel-head tight">
+                    <h3 class="label-head">Previous Prescriptions</h3>
+                    <span class="caption-pill" id="pastRxCount">0 saved</span>
+                  </div>
+                  <div id="pastRxList" class="past-rx-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: BILLING ================= -->
+        <section class="main-card workspace-card view" id="view-billing" aria-label="Billing and Payments" hidden>
+          <div class="view-header">
+            <div>
+              <h1 class="screen-title">Billing &amp; Payments (₹)</h1>
+              <p class="screen-caption" id="billingSubtitle">Track clinic invoices, collections, and receipts</p>
+            </div>
+            <div class="header-btn-group">
+              <button type="button" class="btn-secondary" id="exportInvoicesCsvBtn">Export CSV</button>
+              <button type="button" class="btn-primary" id="newInvoiceBtn">+ New Invoice</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="billingKpis"></div>
+
+          <div class="panel-card">
+            <div class="toolbar-row">
+              <input type="search" id="billingSearchInput" class="input-control sm search-wide" placeholder="Search invoice #, patient name..." />
+              <div class="filter-tabs" id="billingFilterTabs">
+                <button type="button" class="tab-chip active" data-bfilter="all">All</button>
+                <button type="button" class="tab-chip" data-bfilter="paid">Paid</button>
+                <button type="button" class="tab-chip" data-bfilter="pending">Pending</button>
+                <button type="button" class="tab-chip" data-bfilter="partial">Partial</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Invoice #</th>
+                    <th>Date</th>
+                    <th>Patient</th>
+                    <th>Items</th>
+                    <th>Mode</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="billingTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: PATIENTS DIRECTORY ================= -->
+        <section class="main-card workspace-card view" id="view-patients" aria-label="Patients Directory" hidden>
+          <div class="view-header">
+            <div>
+              <h1 class="screen-title">Patients Directory</h1>
+              <p class="screen-caption">Manage patient profiles, ABHA status, and clinic history</p>
+            </div>
+            <div class="header-btn-group">
+              <button type="button" class="btn-primary" id="registerPatientBtn">+ Register Patient</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="toolbar-row">
+              <input type="search" id="patientSearchInput" class="input-control sm search-wide" placeholder="Search name, phone, UHID, ABHA ID..." />
+              <div class="filter-tabs" id="patientFilterTabs">
+                <button type="button" class="tab-chip active" data-pfilter="all">All Patients</button>
+                <button type="button" class="tab-chip" data-pfilter="abha">ABHA Linked</button>
+                <button type="button" class="tab-chip" data-pfilter="queue">In Queue</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>UHID</th>
+                    <th>Age / Gender</th>
+                    <th>Phone</th>
+                    <th>Blood Group</th>
+                    <th>ABHA Status</th>
+                    <th>Last Visit</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="patientsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: SETTINGS ================= -->
+        <section class="main-card workspace-card view" id="view-settings" aria-label="Settings" hidden>
+          <div class="view-header">
+            <div>
+              <h1 class="screen-title">Clinic &amp; System Settings</h1>
+              <p class="screen-caption">Customize doctor profile, clinics, letterhead, and backups</p>
+            </div>
+            <div class="header-btn-group">
+              <button type="button" class="btn-secondary" id="exportBackupBtn">Export JSON Backup</button>
+              <button type="button" class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="panel-card">
+              <h2 class="section-head">Doctor Profile</h2>
+              <div class="form-grid">
+                <label class="field-stack">
+                  <span>Doctor Name</span>
+                  <input type="text" id="setDoctorName" class="input-control" />
+                </label>
+                <label class="field-stack">
+                  <span>Avatar Initials</span>
+                  <input type="text" id="setDoctorInitials" class="input-control" maxlength="3" />
+                </label>
+                <label class="field-stack">
+                  <span>Qualifications</span>
+                  <input type="text" id="setDoctorQual" class="input-control" />
+                </label>
+                <label class="field-stack">
+                  <span>Medical Reg. No.</span>
+                  <input type="text" id="setDoctorReg" class="input-control" />
+                </label>
+                <label class="field-stack span-2">
+                  <span>Letterhead Footer Note</span>
+                  <input type="text" id="setFooterNote" class="input-control" />
+                </label>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <h2 class="section-head">Active Clinic Preferences</h2>
+              <div class="form-grid">
+                <label class="field-stack">
+                  <span>Clinic Name</span>
+                  <input type="text" id="setClinicName" class="input-control" />
+                </label>
+                <label class="field-stack">
+                  <span>Consultation Fee (₹)</span>
+                  <input type="number" id="setConsultFee" class="input-control" />
+                </label>
+                <label class="field-stack span-2">
+                  <span>Clinic Address</span>
+                  <input type="text" id="setClinicAddress" class="input-control" />
+                </label>
+                <label class="field-stack">
+                  <span>Clinic Phone</span>
+                  <input type="text" id="setClinicPhone" class="input-control" />
+                </label>
+                <label class="field-stack">
+                  <span>Timings</span>
+                  <input type="text" id="setClinicTimings" class="input-control" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 class="section-head">Manage Clinics</h2>
+              <button type="button" class="btn-secondary sm" id="settingsAddClinicBtn">+ Add Clinic</button>
+            </div>
+            <div id="settingsClinicsList" class="clinics-manage-grid"></div>
+          </div>
+
+          <div class="panel-card">
+            <h2 class="section-head">Welldone Clinic Color Foundation</h2>
+            <p class="screen-caption mb-12">Active CSS variables linked directly to the Welldone Clinic App Design System (30 variables).</p>
+            <div class="swatch-grid" id="designSwatchesGrid"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== PATIENT PROFILE SLIDE-OVER ==================== -->
+  <div class="drawer-backdrop" id="patientDrawerBackdrop" hidden>
+    <aside class="slide-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerPatientName">
+      <div class="drawer-head">
+        <div>
+          <h2 class="screen-title sm" id="drawerPatientName">Patient Name</h2>
+          <p class="screen-caption" id="drawerPatientSub">UHID</p>
+        </div>
+        <button type="button" class="close-btn" id="closePatientDrawerBtn" aria-label="Close">×</button>
+      </div>
+      <div class="drawer-body" id="patientDrawerBody"></div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL: REGISTER / ADD TO QUEUE ==================== -->
+  <div class="modal-backdrop" id="patientModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="patientModalTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="patientModalTitle">Register Patient</h2>
+        <button type="button" class="close-btn" data-close-modal="patientModalBackdrop">×</button>
+      </div>
+      <form id="patientForm" class="modal-body">
+        <div class="form-grid">
+          <label class="field-stack span-2">
+            <span>Full Name *</span>
+            <input type="text" id="pfName" class="input-control" required placeholder="e.g., Aarav Sharma" />
+          </label>
+          <label class="field-stack">
+            <span>Age (Years) *</span>
+            <input type="number" id="pfAge" class="input-control" required min="0" max="120" placeholder="32" />
+          </label>
+          <label class="field-stack">
+            <span>Gender *</span>
+            <select id="pfGender" class="input-control">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label class="field-stack">
+            <span>Phone Number *</span>
+            <input type="tel" id="pfPhone" class="input-control" required placeholder="9876543210" />
+          </label>
+          <label class="field-stack">
+            <span>Blood Group</span>
+            <select id="pfBlood" class="input-control">
+              <option value="O+">O+</option>
+              <option value="A+">A+</option>
+              <option value="B+">B+</option>
+              <option value="AB+">AB+</option>
+              <option value="O-">O-</option>
+              <option value="A-">A-</option>
+              <option value="B-">B-</option>
+              <option value="AB-">AB-</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+          </label>
+          <label class="field-stack span-2">
+            <span>Known Allergies (comma separated)</span>
+            <input type="text" id="pfAllergies" class="input-control" placeholder="e.g., Penicillin, Sulfa drugs" />
+          </label>
+          <label class="field-stack span-2">
+            <span>ABHA Number (optional)</span>
+            <input type="text" id="pfAbha" class="input-control" placeholder="XX-XXXX-XXXX-XXXX" />
+          </label>
+          <label class="checkbox-row span-2">
+            <input type="checkbox" id="pfAddToQueue" checked />
+            <span>Add directly to today's consultation queue</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="patientModalBackdrop">Cancel</button>
+          <button type="submit" class="btn-primary">Save Patient</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK ADD EXISTING TO QUEUE ==================== -->
+  <div class="modal-backdrop" id="queueModalBackdrop" hidden>
+    <div class="modal-dialog sm" role="dialog" aria-modal="true" aria-labelledby="queueModalTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="queueModalTitle">Add Patient to Queue</h2>
+        <button type="button" class="close-btn" data-close-modal="queueModalBackdrop">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-stack">
+          <span>Select Existing Patient</span>
+          <select id="existingQueuePatientSelect" class="input-control"></select>
+        </label>
+        <label class="field-stack mt-12">
+          <span>Visit Reason / Token Note</span>
+          <input type="text" id="queueReasonInput" class="input-control" placeholder="e.g., Fever & cold, Follow-up BP" />
+        </label>
+        <div class="modal-divider">OR</div>
+        <button type="button" class="btn-secondary full-width" id="switchToRegisterPatientBtn">
+          + Register Brand-New Patient
+        </button>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="queueModalBackdrop">Cancel</button>
+          <button type="button" class="btn-primary" id="confirmAddQueueBtn">Add to Queue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD CLINIC ==================== -->
+  <div class="modal-backdrop" id="clinicModalBackdrop" hidden>
+    <div class="modal-dialog sm" role="dialog" aria-modal="true" aria-labelledby="clinicModalTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="clinicModalTitle">Add New Clinic</h2>
+        <button type="button" class="close-btn" data-close-modal="clinicModalBackdrop">×</button>
+      </div>
+      <form id="clinicForm" class="modal-body">
+        <div class="form-grid">
+          <label class="field-stack span-2">
+            <span>Clinic Name *</span>
+            <input type="text" id="cfName" class="input-control" required placeholder="e.g., Welldone City Care" />
+          </label>
+          <label class="field-stack span-2">
+            <span>Address *</span>
+            <input type="text" id="cfAddress" class="input-control" required placeholder="Station Road, Nashik" />
+          </label>
+          <label class="field-stack">
+            <span>Phone</span>
+            <input type="text" id="cfPhone" class="input-control" placeholder="+91 98220 11223" />
+          </label>
+          <label class="field-stack">
+            <span>Consultation Fee (₹)</span>
+            <input type="number" id="cfFee" class="input-control" value="500" />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="clinicModalBackdrop">Cancel</button>
+          <button type="submit" class="btn-primary">Create Clinic</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CREATE INVOICE ==================== -->
+  <div class="modal-backdrop" id="invoiceModalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="invoiceModalTitle">Create New Invoice</h2>
+        <button type="button" class="close-btn" data-close-modal="invoiceModalBackdrop">×</button>
+      </div>
+      <form id="invoiceForm" class="modal-body">
+        <div class="form-grid">
+          <label class="field-stack">
+            <span>Patient *</span>
+            <select id="invPatientSelect" class="input-control" required></select>
+          </label>
+          <label class="field-stack">
+            <span>Payment Mode</span>
+            <select id="invModeSelect" class="input-control">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Insurance">Insurance</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="mt-12">
+          <div class="panel-head tight">
+            <span class="label-head">Line Items</span>
+            <button type="button" class="btn-secondary sm" id="addInvoiceLineBtn">+ Add Item</button>
+          </div>
+          <div id="invoiceItemsContainer" class="invoice-lines"></div>
+        </div>
+
+        <div class="form-grid mt-12">
+          <label class="field-stack">
+            <span>Discount (₹)</span>
+            <input type="number" id="invDiscountInput" class="input-control" value="0" min="0" />
+          </label>
+          <label class="field-stack">
+            <span>Status</span>
+            <select id="invStatusSelect" class="input-control">
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+              <option value="partial">Partial</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="invoice-total-box">
+          <span>Grand Total</span>
+          <strong id="invGrandTotalLabel">₹0</strong>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="invoiceModalBackdrop">Cancel</button>
+          <button type="submit" class="btn-primary">Save Invoice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ABHA STUDIO ==================== -->
+  <div class="modal-backdrop" id="abhaModalBackdrop" hidden>
+    <div class="modal-dialog lg" role="dialog" aria-modal="true" aria-labelledby="abhaModalTitle">
+      <div class="modal-head">
+        <div class="modal-title-flex">
+          <span class="abha-mini-badge">
+            <img src="assets/739c62987cb684f0.svg" alt="" width="24" height="20" />
+          </span>
+          <div>
+            <h2 class="section-head" id="abhaModalTitle">ABHA Health ID Studio</h2>
+            <p class="screen-caption">Ayushman Bharat Digital Mission (ABDM) Sandbox Demo</p>
+          </div>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="abhaModalBackdrop">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="filter-tabs mb-12" id="abhaTabs">
+          <button type="button" class="tab-chip active" data-abhatab="create">Create ABHA</button>
+          <button type="button" class="tab-chip" data-abhatab="link">Link Existing</button>
+          <button type="button" class="tab-chip" data-abhatab="directory">Linked Directory</button>
+        </div>
+        <div id="abhaTabContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRINT PREVIEW (Rx / RECEIPT / ABHA) ==================== -->
+  <div class="modal-backdrop" id="printModalBackdrop" hidden>
+    <div class="modal-dialog lg print-dialog" role="dialog" aria-modal="true" aria-labelledby="printModalTitle" style="max-width:860px;">
+      <div class="modal-head no-print">
+        <h2 class="section-head" id="printModalTitle">Preview</h2>
+        <div class="header-btn-group">
+          <button type="button" class="btn-secondary sm" id="triggerPrintBtn" style="border-color:var(--dividers);color:var(--text-h1);">🖨 Print</button>
+          <button type="button" class="pp-blue-close" data-close-modal="printModalBackdrop" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div class="modal-body print-body" id="printPreviewArea"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD NEW VITALS (LINKED TO + ICON) ==================== -->
+  <div class="modal-backdrop" id="vitalTrendModalBackdrop" hidden>
+    <div class="modal-dialog vit-modal" role="dialog" aria-modal="true" aria-labelledby="vitalTrendModalTitle">
+      <div class="vit-head">
+        <h2 class="vit-title" id="vitalTrendModalTitle">Vitals</h2>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="pp-blue-close" id="openConfigureVitalsBtn" title="Configure Vitals" aria-label="Configure Vitals">
+            <img src="assets/0276096d93962367.svg" alt="" width="15" height="16" />
+          </button>
+          <button type="button" class="pp-blue-close" data-close-modal="vitalTrendModalBackdrop" aria-label="Close">×</button>
+        </div>
+      </div>
+
+      <div class="vit-body">
+        <!-- Patient Banner -->
+        <div class="vit-patient-card" id="vitPatientBanner"></div>
+
+        <!-- User Vitals | Upload EHR Tabs -->
+        <div class="vit-tabs" id="vitTabs">
+          <button type="button" class="vit-tab active" data-vittab="entry">User Vitals</button>
+          <button type="button" class="vit-tab" data-vittab="upload">Upload EHR</button>
+        </div>
+
+        <!-- Entry Form -->
+        <form id="vitalTrendForm">
+          <div id="vitEntryPane">
+            <div class="vit-section-label">Primary Sign</div>
+            <div class="vit-grid" id="vitDynamicFields"></div>
+            <div class="vit-calc-strip" id="vitLiveCalcs" hidden></div>
+            <div class="vit-kb-note">Keyboard navigation: ↑↓ Arrow Keys, Page Up/Down, Home/End</div>
+            <div class="vit-footer">
+              <button type="submit" class="btn-primary vit-submit-btn">Submit</button>
+            </div>
+          </div>
+
+          <div id="vitUploadPane" hidden>
+            <div class="pp-inner-box" style="min-height:170px;">
+              <span class="pp-empty-icon">📄</span>
+              <h3>Upload Vitals Report</h3>
+              <p>Attach a scanned vitals chart or diagnostic report straight to this patient's EHR Documents.</p>
+              <button type="button" class="btn-primary sm" id="vitJumpUploadDocBtn">Open Upload Document</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIGURE VITALS & CALCULATORS ==================== -->
+  <div class="modal-backdrop" id="configVitalsModalBackdrop" hidden>
+    <div class="modal-dialog cfg-modal" role="dialog" aria-modal="true" aria-labelledby="cfgVitalsTitle">
+      <div class="vit-head">
+        <div>
+          <h2 class="vit-title" id="cfgVitalsTitle">Configure Vitals</h2>
+          <p class="cfg-sub">Record, show/hide and edit units for vitals. Drag the handle to change sequence.</p>
+        </div>
+        <button type="button" class="pp-blue-close" data-close-modal="configVitalsModalBackdrop" aria-label="Close">×</button>
+      </div>
+
+      <div class="cfg-tabs-wrap">
+        <div class="qp-tabs" id="cfgVitalsTabs">
+          <button type="button" class="qp-tab active" data-cfgtab="vitals">Vitals</button>
+          <button type="button" class="qp-tab" data-cfgtab="calculators">Calculators</button>
+        </div>
+      </div>
+
+      <div class="cfg-body" id="cfgVitalsBody"></div>
+
+      <div class="cfg-footer">
+        <button type="button" class="btn-secondary" data-close-modal="configVitalsModalBackdrop">Cancel</button>
+        <button type="button" class="btn-primary" id="saveConfigVitalsBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD VACCINATION ==================== -->
+  <div class="modal-backdrop" id="vaxModalBackdrop" hidden>
+    <div class="modal-dialog sm" role="dialog" aria-modal="true" aria-labelledby="vaxModalTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="vaxModalTitle">Add Vaccination Dose</h2>
+        <button type="button" class="close-btn" data-close-modal="vaxModalBackdrop">×</button>
+      </div>
+      <form id="vaxForm" class="modal-body">
+        <div class="form-grid">
+          <label class="field-stack span-2">
+            <span>Vaccine Name *</span>
+            <input type="text" id="vxName" class="input-control" placeholder="e.g., Influenza (annual), Tdap, Hepatitis B" required />
+          </label>
+          <label class="field-stack">
+            <span>Date *</span>
+            <input type="date" id="vxDate" class="input-control" required />
+          </label>
+          <label class="field-stack">
+            <span>Status</span>
+            <select id="vxStatus" class="input-control">
+              <option value="completed">Completed</option>
+              <option value="upcoming">Upcoming</option>
+            </select>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="vaxModalBackdrop">Cancel</button>
+          <button type="submit" class="btn-primary">Save Dose</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD GROWTH MEASUREMENT ==================== -->
+  <div class="modal-backdrop" id="growthModalBackdrop" hidden>
+    <div class="modal-dialog sm" role="dialog" aria-modal="true" aria-labelledby="growthModalTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="growthModalTitle">Add Growth Measurement</h2>
+        <button type="button" class="close-btn" data-close-modal="growthModalBackdrop">×</button>
+      </div>
+      <form id="growthForm" class="modal-body">
+        <div class="form-grid">
+          <label class="field-stack">
+            <span>Date Label</span>
+            <input type="text" id="grLabel" class="input-control" placeholder="e.g., Dec 2026" required />
+          </label>
+          <label class="field-stack">
+            <span>Height (cm) *</span>
+            <input type="number" step="0.1" id="grHeight" class="input-control" placeholder="175" required />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="growthModalBackdrop">Cancel</button>
+          <button type="submit" class="btn-primary">Add Measurement</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ABHA COUNT & LINK MENU (SCREENSHOT 1) ==================== -->
+  <div class="modal-backdrop" id="abhaCountModalBackdrop" hidden>
+    <div class="modal-dialog sm pp-count-modal" role="dialog" aria-modal="true" aria-labelledby="abhaCountTitle">
+      <div class="pp-count-modal-head">
+        <div class="pp-count-patient-row">
+          <img src="assets/739c62987cb684f0.svg" alt="ABHA" width="28" height="24" />
+          <div>
+            <h2 class="pp-count-title" id="abhaCountTitle">Patient Name</h2>
+            <p class="pp-count-sub" id="abhaCountAddr">abha@abdm</p>
+          </div>
+        </div>
+        <button type="button" class="pp-blue-close" data-close-modal="abhaCountModalBackdrop" aria-label="Close">×</button>
+      </div>
+      <div class="pp-count-modal-body">
+        <button type="button" class="pp-view-count-bar" id="ppOpenAbhaRecordsFromCountBtn" title="Open ABHA Records Viewer">
+          <span>View Count</span>
+          <strong id="ppViewCountNum">0</strong>
+        </button>
+
+        <div class="pp-count-list-label">Records you can link :</div>
+
+        <div class="pp-count-actions">
+          <button type="button" class="pp-count-action-row linked-row" id="ppLinkCurrentVisitBtn">
+            <span class="pp-count-row-left">
+              <span class="pp-check-circle">✓</span>
+              <span>Patient Visit / RX</span>
+            </span>
+          </button>
+
+          <button type="button" class="pp-count-action-row" id="ppOpenUploadDocModalBtn">
+            <span class="pp-count-row-left">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 15V4m0 0l-4 4m4-4l4 4M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Add medical records</span>
+            </span>
+            <span class="pp-row-caret">▸</span>
+          </button>
+
+          <button type="button" class="pp-count-action-row" id="ppOpenConsentModalBtn">
+            <span class="pp-count-row-left">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M8 9h8M8 13h8M8 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>Create Consent Form</span>
+            </span>
+            <span class="pp-row-caret">▸</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: UPLOAD DOCUMENT (SCREENSHOT 2) ==================== -->
+  <div class="modal-backdrop" id="uploadDocModalBackdrop" hidden>
+    <div class="modal-dialog pp-upload-modal" role="dialog" aria-modal="true" aria-labelledby="uploadDocTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="uploadDocTitle">Upload Document</h2>
+        <button type="button" class="pp-blue-close" data-close-modal="uploadDocModalBackdrop" aria-label="Close">×</button>
+      </div>
+      <form id="uploadDocForm" class="modal-body">
+        <div class="pp-upload-strip" id="uploadFilePreviewStrip"></div>
+        <input type="file" id="uploadModalFileInput" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+
+        <div class="form-grid mt-12">
+          <label class="field-stack span-2">
+            <span>Report Type</span>
+            <select id="upReportType" class="input-control" required>
+              <option value="Lab Report">Lab Report</option>
+              <option value="Prescription">Prescription</option>
+              <option value="Imaging">Imaging / X-Ray</option>
+              <option value="Consultation">Consultation</option>
+              <option value="Discharge Summary">Discharge Summary</option>
+            </select>
+          </label>
+          <label class="field-stack">
+            <span>Select Date</span>
+            <input type="date" id="upReportDate" class="input-control" required />
+          </label>
+          <div class="field-stack">
+            <span>Report Tags</span>
+            <div class="pp-tags-box" id="upTagsBox">
+              <div class="pp-tags-list" id="upTagsList"></div>
+              <input type="text" id="upTagInput" class="pp-tags-input" placeholder="Add Tags (Enter)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-primary pp-submit-wide" id="upSubmitDocBtn">Submit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REQUEST A MEDICAL RECORD / CONSENT FORM (SCREENSHOT 5) ==================== -->
+  <div class="modal-backdrop" id="consentModalBackdrop" hidden>
+    <div class="modal-dialog pp-consent-modal" role="dialog" aria-modal="true" aria-labelledby="consentModalTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="consentModalTitle">Request A Medical Record</h2>
+        <button type="button" class="pp-blue-close" data-close-modal="consentModalBackdrop" aria-label="Close">×</button>
+      </div>
+      <form id="consentForm" class="modal-body">
+        <div class="form-grid">
+          <label class="field-stack">
+            <span>Record Type</span>
+            <select id="cnRecordType" class="input-control">
+              <option value="All Records">All Records</option>
+              <option value="Lab Reports">Lab Reports</option>
+              <option value="Prescriptions">Prescriptions</option>
+              <option value="Consultations">Consultations</option>
+              <option value="Imaging">Imaging</option>
+              <option value="Discharge Summary">Discharge Summary</option>
+            </select>
+          </label>
+          <label class="field-stack">
+            <span>Form Expire time</span>
+            <input type="date" id="cnExpireDate" class="input-control" required />
+          </label>
+          <label class="field-stack">
+            <span>Report To</span>
+            <input type="date" id="cnReportTo" class="input-control" required />
+          </label>
+          <label class="field-stack">
+            <span>Request From</span>
+            <input type="date" id="cnRequestFrom" class="input-control" required />
+          </label>
+          <label class="field-stack span-2">
+            <span>Patient Name</span>
+            <input type="text" id="cnPatientName" class="input-control" required />
+          </label>
+        </div>
+        <p class="screen-caption mt-12">
+          A digital consent request will be sent to the patient's ABHA mobile app. Once granted, their stored medical records will be pulled into the profile automatically.
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="consentModalBackdrop">Cancel</button>
+          <button type="submit" class="btn-primary pp-submit-wide">Submit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ABHA MEDICAL RECORDS VIEWER (SCREENSHOT 3) ==================== -->
+  <div class="modal-backdrop" id="abhaRecordsModalBackdrop" hidden>
+    <div class="modal-dialog xl abha-records-dialog" role="dialog" aria-modal="true" aria-labelledby="abhaRecPatName">
+      <div class="abha-rec-shell">
+        <aside class="abha-rec-sidebar">
+          <div class="abha-rec-patient">
+            <div class="pp-avatar pink" id="abhaRecAvatar">NK</div>
+            <div style="min-width:0;">
+              <div class="abha-rec-pat-name" id="abhaRecPatName">Navin Kumar Waghmare</div>
+              <div class="abha-rec-pat-sub">Abha number :</div>
+              <div class="abha-rec-pat-sub" id="abhaRecAbhaAddr">91-9889-8989-5666@abdm</div>
+            </div>
+          </div>
+
+          <div class="abha-rec-group-label">RECORDS TYPE</div>
+          <div class="abha-rec-cat-list" id="abhaRecCatList"></div>
+        </aside>
+
+        <div class="abha-rec-main">
+          <div class="abha-rec-top">
+            <button type="button" class="btn-secondary sm" id="abhaRecSortBtn">⇅ Newest First</button>
+            <button type="button" class="pp-blue-close" data-close-modal="abhaRecordsModalBackdrop" aria-label="Close">×</button>
+          </div>
+
+          <div class="abha-rec-stats" id="abhaRecStats"></div>
+          <div class="abha-rec-feed" id="abhaRecFeed"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK PAY & TRANSACTIONS ==================== -->
+  <div class="modal-backdrop" id="quickPayModalBackdrop" hidden>
+    <div class="modal-dialog qp-modal" role="dialog" aria-modal="true" aria-labelledby="qpPatientName">
+      <div class="qp-head">
+        <div class="qp-head-left">
+          <span class="qp-token-box" id="qpTokenBadge">#1</span>
+          <div>
+            <div class="qp-name-row">
+              <h2 class="qp-patient-name" id="qpPatientName">Patient Name</h2>
+              <span class="badge success" id="qpActiveTokenBadge">ACTIVE TOKEN</span>
+            </div>
+            <p class="qp-meta-line" id="qpMetaLine">OPD Consultation • Patient ID : #WD-1041</p>
+          </div>
+        </div>
+        <button type="button" class="pp-blue-close" data-close-modal="quickPayModalBackdrop" aria-label="Close">×</button>
+      </div>
+
+      <!-- Segmented Pill Switcher -->
+      <div class="qp-tabs-wrap" id="qpTabsWrap">
+        <div class="qp-tabs">
+          <button type="button" class="qp-tab active" data-qptab="pay" id="qpTabPayBtn">
+            <span aria-hidden="true">⚡</span>
+            <span>Quick Pay</span>
+          </button>
+          <button type="button" class="qp-tab" data-qptab="txns" id="qpTabTxnsBtn">
+            <span aria-hidden="true">📋</span>
+            <span>Transactions</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="qp-body" id="qpBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RECENT VALUES & PAST VITALS TABLE (EYE ICON) ==================== -->
+  <div class="modal-backdrop" id="vitalsHistoryModalBackdrop" hidden>
+    <div class="modal-dialog vh-modal" role="dialog" aria-modal="true" aria-labelledby="vhModalTitle">
+      <div class="vh-head">
+        <h2 class="vh-title" id="vhModalTitle">Recent values</h2>
+        <button type="button" class="pp-blue-close" data-close-modal="vitalsHistoryModalBackdrop" aria-label="Close">×</button>
+      </div>
+      <div class="vh-body" id="vhModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DENTAL CHART & PROCEDURES ==================== -->
+  <div class="modal-backdrop" id="dentalModalBackdrop" hidden>
+    <div class="modal-dialog lg" role="dialog" aria-modal="true" aria-labelledby="dentalModalTitle">
+      <div class="modal-head">
+        <h2 class="section-head" id="dentalModalTitle">Dental Chart &amp; Planned Procedures</h2>
+        <button type="button" class="pp-blue-close" data-close-modal="dentalModalBackdrop" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:16px;">
+        <div id="dentalModalArchHost"></div>
+        <div class="panel-card inner-card">
+          <div class="panel-head tight">
+            <h3 class="label-head">Planned Procedures</h3>
+            <span class="caption-pill" id="dentalProcCountPill">0 total</span>
+          </div>
+          <div id="dentalProcListHost" class="compact-list mb-12"></div>
+          <form id="addDentalProcForm" class="form-grid" style="grid-template-columns:1.5fr 1fr 1fr auto;align-items:end;">
+            <label class="field-stack">
+              <span>Procedure Name *</span>
+              <input type="text" id="dpName" class="input-control sm" placeholder="e.g., Scaling & Polishing" required />
+            </label>
+            <label class="field-stack">
+              <span>Date Label *</span>
+              <input type="text" id="dpDate" class="input-control sm" placeholder="e.g., 18 May 2026" required />
+            </label>
+            <label class="field-stack">
+              <span>Status</span>
+              <select id="dpStatus" class="input-control sm">
+                <option value="upcoming">Upcoming</option>
+                <option value="completed">Completed</option>
+              </select>
+            </label>
+            <button type="submit" class="btn-primary sm" style="height:34px;">+ Add</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DRAWER: EMR SETTINGS (SCREENSHOT 3) ==================== -->
+  <div class="drawer-backdrop" id="emrSettingsDrawerBackdrop" hidden>
+    <aside class="slide-drawer cs-drawer" role="dialog" aria-modal="true" aria-labelledby="emrDrawerTitle">
+      <div class="cs-drawer-close-row">
+        <button type="button" class="pp-blue-close" data-close-modal="emrSettingsDrawerBackdrop" aria-label="Close">×</button>
+      </div>
+      <div class="cs-hero-banner blue">
+        <h2 id="emrDrawerTitle">EMR Settings</h2>
+        <p>Customize your Electronic Medical Record experience</p>
+      </div>
+      <div class="cs-info-strip">
+        Settings are automatically saved as you make changes. Your preferences will be applied to all EMR forms for this practice.
+      </div>
+      <div class="drawer-body" id="emrSettingsToggleList" style="padding:8px 18px;"></div>
+      <div class="cfg-footer">
+        <button type="button" class="btn-secondary" data-close-modal="emrSettingsDrawerBackdrop">Cancel</button>
+        <button type="button" class="btn-primary" id="saveEmrSettingsBtn">Save Configuration</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== DRAWER: TEMPLATES (SCREENSHOT 4) ==================== -->
+  <div class="drawer-backdrop" id="templatesDrawerBackdrop" hidden>
+    <aside class="slide-drawer cs-drawer" role="dialog" aria-modal="true" aria-labelledby="tplDrawerTitle">
+      <div class="cs-drawer-close-row">
+        <button type="button" class="pp-blue-close" data-close-modal="templatesDrawerBackdrop" aria-label="Close">×</button>
+      </div>
+      <div class="cs-hero-banner orange">
+        <h2 id="tplDrawerTitle">Templates</h2>
+        <p>Create, save, and manage custom Rx protocols for faster workflows.</p>
+      </div>
+      <div style="padding:12px 18px 4px;">
+        <input type="search" id="tplDrawerSearchInput" class="input-control sm" placeholder="Name of the Complaint, Symptoms, Disease, Disorder" />
+      </div>
+      <div class="drawer-body" id="tplDrawerList" style="padding:10px 18px 20px;"></div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL: PRINTED SUCCESSFULLY! (SCREENSHOT 1) ==================== -->
+  <div class="modal-backdrop" id="printedSuccessModalBackdrop" hidden>
+    <div class="modal-dialog sm" role="dialog" aria-modal="true" style="max-width:420px;text-align:center;padding:30px 26px;">
+      <div class="qp-success-ring" style="margin:0 auto 14px;"><div class="qp-success-circle">✓</div></div>
+      <h2 style="margin:0 0 8px;font-size:21px;color:var(--text-h1);">Printed Successfully!</h2>
+      <p class="row-sub" id="printedSuccessMsg" style="font-size:13.5px;line-height:1.5;margin:0 0 8px;">Prescription has been printed and saved to records.</p>
+      <div class="row-sub" id="printedSuccessTime" style="margin-bottom:20px;">—</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:14px;">
+        <button type="button" class="btn-secondary" id="psPrintAgainBtn">Print Again</button>
+        <button type="button" class="btn-primary" id="psNextPatientBtn">Next Patient</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -3,7 +3,7 @@
    100% self-contained, localStorage-persisted, no backend required.
    ============================================================================ */
 
-const STORAGE_KEY = "welldone_rxflow_state_v10";
+const STORAGE_KEY = "welldone_rxflow_state_v11";
 
 const DEFAULT_EMR_SECTIONS = [
   { key: "history", label: "Medical History", desc: "Past medical & family history", bar: "#003056", visible: true },
@@ -354,8 +354,8 @@ function createDefaultState() {
   const today = todayISO();
   return {
     doctor: {
-      name: "Dr ABC Nandre",
-      initials: "NK",
+      name: "Dr. Waghmare",
+      initials: "DW",
       qualifications: "MBBS, MD (General Medicine)",
       regNo: "MH-48291",
       footerNote: "Digital Prescription generated via Welldone Health · Valid for 30 days.",
@@ -3315,6 +3315,7 @@ function renderQueueBoard() {
   const { activeQueue, recentQueue, delayedQueue } = getQueueBoardRecords();
   document.getElementById("qbDoctorName").textContent = state.doctor.name;
   document.getElementById("qbQueueCount").textContent = String(activeQueue.length);
+  document.getElementById("qbRecentCount").textContent = String(recentQueue.length);
   document.getElementById("qbDelayCount").textContent = String(delayedQueue.length);
 
   const tabLabel = qbTab === "queue" ? "Queue" : qbTab === "recent" ? "Recent" : "Delay";
@@ -5631,8 +5632,8 @@ function initEvents() {
 
   // Settings save & backup
   document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-    state.doctor.name = document.getElementById("setDoctorName").value.trim() || "Dr ABC Nandre";
-    state.doctor.initials = (document.getElementById("setDoctorInitials").value.trim() || "NK").toUpperCase();
+    state.doctor.name = document.getElementById("setDoctorName").value.trim() || "Dr. Waghmare";
+    state.doctor.initials = (document.getElementById("setDoctorInitials").value.trim() || "DW").toUpperCase();
     state.doctor.qualifications = document.getElementById("setDoctorQual").value.trim();
     state.doctor.regNo = document.getElementById("setDoctorReg").value.trim();
     state.doctor.footerNote = document.getElementById("setFooterNote").value.trim();

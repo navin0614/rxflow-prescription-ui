@@ -52,6 +52,45 @@ const DEFAULT_CS_TEMPLATES = [
   },
 ];
 
+const GROUP_ENABLED_SECTIONS = new Set(["complaints", "findings", "diagnosis", "medicines", "investigation", "advice", "diagnostics"]);
+
+const DEFAULT_CS_GROUPS = {
+  complaints: [
+    { id: "grp_c1", name: "Viral Fever Set", items: ["Fever", "Body Ache", "Headache"] },
+    { id: "grp_c2", name: "Cold & Cough", items: ["Cough", "Sore Throat", "Cold / Coryza"] },
+  ],
+  findings: [
+    { id: "grp_f1", name: "Normal Chest & Heart", items: ["Bilateral chest clear", "Normal S1/S2"] },
+  ],
+  diagnosis: [
+    { id: "grp_d1", name: "URI Protocol", items: ["Upper Respiratory Infection"] },
+  ],
+  medicines: [
+    {
+      id: "grp_m1",
+      name: "Fever Starter Rx",
+      items: [
+        { name: "Paracetamol 650mg (Dolo)", freq: "1-0-1", timing: "After Food", days: 5, notes: "" },
+        { name: "Cetirizine 10mg", freq: "0-0-1", timing: "After Food", days: 5, notes: "" },
+      ],
+    },
+  ],
+  investigation: [
+    {
+      id: "grp_i1",
+      name: "Renal Baseline",
+      items: [{ name: "Serum Creatinine", result: "1.0", unit: "mg/dL", ref: "0.6-1.2" }],
+    },
+  ],
+  advice: [
+    { id: "grp_a1", name: "Hydration & Rest", items: ["Drink plenty of water", "Plenty of rest", "Light easily digestible diet"] },
+  ],
+  diagnostics: [
+    { id: "grp_t1", name: "Fever Panel", items: ["CBC", "CRP"] },
+    { id: "grp_t2", name: "Annual Checkup", items: ["HbA1c", "Lipid Profile", "LFT", "KFT"] },
+  ],
+};
+
 const DEFAULT_REF_DOCTORS = [
   { id: "ref_1", name: "Dr. Nilesh Bhamare", qual: "MBBS", distance: "2.4 km away", phone: "8551858591", hospital: "Bhamare Hospital - Pimpalner" },
   { id: "ref_2", name: "Dr. Dipak Sharma", qual: "MD Medicine", distance: "3.1 km away", phone: "9822044512", hospital: "City Care Specialty, Nashik" },
@@ -664,6 +703,7 @@ function createDefaultState() {
     calcsConfig: JSON.parse(JSON.stringify(DEFAULT_CALCS_CONFIG)),
     emrSections: JSON.parse(JSON.stringify(DEFAULT_EMR_SECTIONS)),
     csTemplates: JSON.parse(JSON.stringify(DEFAULT_CS_TEMPLATES)),
+    csGroups: JSON.parse(JSON.stringify(DEFAULT_CS_GROUPS)),
     refDoctors: JSON.parse(JSON.stringify(DEFAULT_REF_DOCTORS)),
   };
 }
@@ -714,7 +754,10 @@ let cfgDraftVitals = [];
 let cfgDraftCalcs = [];
 let cfgDragIdx = null;
 let csDraft = null;
-let csOpenSection = "complaints";
+let csOpenSections = new Set();
+let csOpenGroupMenuKey = null;
+let csSelectedVisitId = null;
+let csShowAllVisits = false;
 let csSelectedRefDocId = "ref_2";
 let csPreviewLang = "en";
 let emrDraftSections = [];
@@ -1755,6 +1798,90 @@ function ensureCaseStudyDefaults() {
   if (!state.emrSections || !state.emrSections.length) state.emrSections = JSON.parse(JSON.stringify(DEFAULT_EMR_SECTIONS));
   if (!state.csTemplates) state.csTemplates = JSON.parse(JSON.stringify(DEFAULT_CS_TEMPLATES));
   if (!state.refDoctors || !state.refDoctors.length) state.refDoctors = JSON.parse(JSON.stringify(DEFAULT_REF_DOCTORS));
+  if (!state.csGroups) state.csGroups = JSON.parse(JSON.stringify(DEFAULT_CS_GROUPS));
+}
+
+function getSectionItemsForGroup(key) {
+  if (!csDraft) return [];
+  if (key === "medicines") return JSON.parse(JSON.stringify(csDraft.meds.filter((m) => m.name?.trim())));
+  if (key === "investigation") return JSON.parse(JSON.stringify(csDraft.investigations));
+  return [...(csDraft[key] || [])];
+}
+
+function applyGroupToSection(key, items) {
+  if (!csDraft) return;
+  if (key === "medicines") {
+    csDraft.meds = JSON.parse(JSON.stringify(items || []));
+  } else if (key === "investigation") {
+    csDraft.investigations = JSON.parse(JSON.stringify(items || []));
+  } else if (Array.isArray(csDraft[key])) {
+    (items || []).forEach((val) => {
+      if (!csDraft[key].includes(val)) csDraft[key].push(val);
+    });
+  }
+}
+
+function clearCsSectionData(key) {
+  if (!csDraft) return;
+  if (key === "vitals") {
+    csDraft.vitals = { weight: "", height: "", temp: "", pulse: "", spo2: "", sys: "", dia: "", sugar: "" };
+  } else if (key === "summary") {
+    csDraft.summary = "";
+  } else if (key === "medicines") {
+    csDraft.meds = [];
+  } else if (key === "investigation") {
+    csDraft.investigations = [];
+  } else if (key === "followup") {
+    csDraft.followupDate = "";
+  } else if (Array.isArray(csDraft[key])) {
+    csDraft[key] = [];
+  }
+}
+
+function renderCsPreviewStrip(key) {
+  if (!csDraft) return "";
+  const chips = [];
+  if (key === "vitals") {
+    const v = csDraft.vitals;
+    const labels = [
+      ["weight", "Weight", v.weight && `${v.weight} kg`],
+      ["height", "Height", v.height && `${v.height} cm`],
+      ["temp", "Temperature", v.temp && `${v.temp} °F`],
+      ["pulse", "Pulse", v.pulse && `${v.pulse} bpm`],
+      ["sys", "Systolic", v.sys && `${v.sys} mmHg`],
+      ["dia", "Diastolic", v.dia && `${v.dia} mmHg`],
+      ["spo2", "SpO2", v.spo2 && `${v.spo2}%`],
+      ["sugar", "Sugar", v.sugar && `${v.sugar} mg/dL`],
+    ];
+    labels.forEach(([vk, lbl, txt]) => {
+      if (txt) {
+        chips.push(`<span class="cs-preview-chip">${lbl} - ${escapeHtml(txt)} <button type="button" data-cs-pv-rm="vitals:${vk}" title="Remove">×</button></span>`);
+      }
+    });
+  } else if (key === "summary") {
+    if (csDraft.summary.trim()) {
+      chips.push(`<span class="cs-preview-chip">${escapeHtml(csDraft.summary.trim())} <button type="button" data-cs-pv-rm="summary:0" title="Remove">×</button></span>`);
+    }
+  } else if (key === "followup") {
+    if (csDraft.followupDate) {
+      chips.push(`<span class="cs-preview-chip">Follow-up: ${formatDate(csDraft.followupDate)} <button type="button" data-cs-pv-rm="followup:0" title="Remove">×</button></span>`);
+    }
+  } else if (key === "medicines") {
+    csDraft.meds.forEach((m, i) => {
+      if (!m.name?.trim()) return;
+      chips.push(`<span class="cs-preview-chip">${escapeHtml(m.name)} (${escapeHtml(m.freq || "1-0-1")} · ${escapeHtml(m.days || 5)}d) <button type="button" data-cs-pv-rm="medicines:${i}" title="Remove">×</button></span>`);
+    });
+  } else if (key === "investigation") {
+    csDraft.investigations.forEach((iv, i) => {
+      chips.push(`<span class="cs-preview-chip">${escapeHtml(iv.name)}: ${escapeHtml(iv.result)} ${escapeHtml(iv.unit || "")} <button type="button" data-cs-pv-rm="investigation:${i}" title="Remove">×</button></span>`);
+    });
+  } else if (Array.isArray(csDraft[key])) {
+    csDraft[key].forEach((val, i) => {
+      chips.push(`<span class="cs-preview-chip">${escapeHtml(val)} <button type="button" data-cs-pv-rm="${key}:${i}" title="Remove">×</button></span>`);
+    });
+  }
+
+  return chips.length ? `<div class="cs-preview-strip">${chips.join("")}</div>` : "";
 }
 
 function createFreshCsDraft(p) {
@@ -1784,30 +1911,71 @@ function createFreshCsDraft(p) {
   };
 }
 
+function applyVisitToCsDraft(rx) {
+  if (!rx || !csDraft) return;
+  if (rx.vitals) {
+    const bpParts = String(rx.vitals.bp || "").split("/");
+    csDraft.vitals = {
+      weight: rx.vitals.weight ?? csDraft.vitals.weight ?? "",
+      height: rx.vitals.height ?? csDraft.vitals.height ?? "",
+      temp: rx.vitals.temp ?? csDraft.vitals.temp ?? "",
+      pulse: rx.vitals.pulse ?? csDraft.vitals.pulse ?? "",
+      spo2: rx.vitals.spo2 ?? csDraft.vitals.spo2 ?? "",
+      sys: bpParts[0]?.trim() || csDraft.vitals.sys || "",
+      dia: bpParts[1]?.trim() || csDraft.vitals.dia || "",
+      sugar: rx.vitals.sugar ?? csDraft.vitals.sugar ?? "",
+    };
+  }
+  csDraft.complaints = [...(rx.complaints || [])];
+  csDraft.diagnosis = [...(rx.diagnosis || [])];
+  csDraft.meds = JSON.parse(JSON.stringify(rx.meds || []));
+  csDraft.diagnostics = [...(rx.labs || [])];
+  csDraft.advice = Array.isArray(rx.advice)
+    ? [...rx.advice]
+    : rx.advice
+      ? [String(rx.advice)]
+      : [];
+  csDraft.summary =
+    rx.summary ||
+    [
+      rx.complaints?.length && `Symptoms: ${rx.complaints.join(", ")}`,
+      rx.diagnosis?.length && `Diagnosis: ${rx.diagnosis.join(", ")}`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  csDraft.followupDate = rx.followupDate || csDraft.followupDate || "";
+  expandPopulatedCsSections();
+}
+
+function expandPopulatedCsSections() {
+  csOpenSections = new Set();
+  if (!csDraft) return;
+  ["history", "vitals", "complaints", "findings", "diagnosis", "summary", "medicines", "investigation", "followup", "advice", "diagnostics"].forEach((k) => {
+    if (csSectionCount(k) > 0) csOpenSections.add(k);
+  });
+}
+
 function openNewCaseStudy(prefillLatest = false) {
   ensureCaseStudyDefaults();
   const p = getPatient(profilePatientId) || state.patients[0];
   if (!p) return;
   profilePatientId = p.id;
   csDraft = createFreshCsDraft(p);
+  csOpenSections = new Set();
 
   if (prefillLatest) {
     const latest = [...state.prescriptions]
       .filter((r) => r.patientId === p.id)
       .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
     if (latest) {
-      csDraft.complaints = [...(latest.complaints || [])];
-      csDraft.diagnosis = [...(latest.diagnosis || [])];
-      csDraft.meds = JSON.parse(JSON.stringify(latest.meds || []));
-      csDraft.diagnostics = [...(latest.labs || [])];
-      csDraft.advice = latest.advice ? [latest.advice] : [];
-      csDraft.summary = (latest.diagnosis || []).join(", ");
-      showToast("Loaded last case study for follow-up.", "info");
+      applyVisitToCsDraft(latest);
+      showToast(`Loaded last follow-up (${formatDate(latest.date)}) — all sections filled & open!`, "success");
     } else {
       showToast("No prior case study found — started fresh EMR.", "info");
     }
   }
-  csOpenSection = prefillLatest ? "complaints" : "";
+  csSelectedVisitId = undefined; // auto-select latest date once opened
+  csShowAllVisits = false;
   setView("case-study");
 }
 
@@ -1987,64 +2155,232 @@ function renderCaseStudy() {
     .filter((s) => s.visible)
     .map((sec) => {
       const cnt = csSectionCount(sec.key);
-      const isOpen = csOpenSection === sec.key;
+      const isOpen = csOpenSections.has(sec.key);
+      const hasGroups = GROUP_ENABLED_SECTIONS.has(sec.key);
+      const groups = (state.csGroups && state.csGroups[sec.key]) || [];
+      const groupMenuOpen = csOpenGroupMenuKey === sec.key;
+
+      let rightControls = "";
+      if (isOpen) {
+        rightControls = `
+          <div class="cs-sec-tools">
+            ${
+              hasGroups
+                ? `
+                  <button type="button" class="cs-tool-btn" data-cs-sec-history="${sec.key}" title="Copy from patient's last visit">↺ Past History</button>
+                  <button type="button" class="cs-tool-btn" data-cs-create-group="${sec.key}" title="Save current entries as a reusable group">+ Create Group</button>
+                  <div class="cs-group-anchor">
+                    <button type="button" class="cs-tool-btn" data-cs-group-toggle="${sec.key}">Select Group ▾</button>
+                    ${
+                      groupMenuOpen
+                        ? `<div class="cs-group-menu">
+                            ${
+                              groups.length
+                                ? groups
+                                    .map(
+                                      (g) => `
+                                      <div class="cs-group-item">
+                                        <button type="button" class="cs-group-pick" data-cs-group-apply="${sec.key}:${g.id}">
+                                          ${escapeHtml(g.name)}
+                                          <small>${(g.items || []).length} item${(g.items || []).length === 1 ? "" : "s"}</small>
+                                        </button>
+                                        <button type="button" class="cs-group-del" data-cs-group-del="${sec.key}:${g.id}" title="Delete group">×</button>
+                                      </div>
+                                    `
+                                    )
+                                    .join("")
+                                : `<div class="row-sub" style="padding:8px;text-align:center;">No saved groups yet.<br/>Fill data &amp; click + Create Group.</div>`
+                            }
+                          </div>`
+                        : ""
+                    }
+                  </div>
+                `
+                : ""
+            }
+            <button type="button" class="cs-min-btn" data-cs-min="${sec.key}" title="Minimize to Preview Mode" aria-label="Minimize ${escapeHtml(sec.label)}">−</button>
+          </div>
+        `;
+      } else if (cnt > 0) {
+        rightControls = `
+          <div class="cs-sec-tools">
+            <button type="button" class="cs-clear-btn" data-cs-clear-sec="${sec.key}" title="Clear all entered data in ${escapeHtml(sec.label)}">⌫ Clear all</button>
+            <span style="color:var(--text-caption);font-size:13px;">▾</span>
+          </div>
+        `;
+      } else {
+        rightControls = `
+          <div class="cs-sec-right">
+            <span class="cs-sec-pill">• Empty</span>
+            <span style="color:var(--text-caption);font-size:13px;">▾</span>
+          </div>
+        `;
+      }
+
       return `
         <div class="cs-sec ${isOpen ? "open" : ""}">
-          <button type="button" class="cs-sec-head" data-cs-toggle="${sec.key}">
+          <div class="cs-sec-head-row" data-cs-toggle="${sec.key}" role="button" tabindex="0">
             <div class="cs-sec-left">
               <span class="cs-sec-bar" style="background:${sec.bar};"></span>
               <span class="cs-sec-title">${escapeHtml(sec.label)}</span>
             </div>
-            <div class="cs-sec-right">
-              <span class="cs-sec-pill ${cnt ? "filled" : ""}">• ${cnt ? `${cnt} item${cnt > 1 ? "s" : ""}` : "Empty"}</span>
-              <span style="color:var(--text-caption);font-size:13px;">${isOpen ? "▴" : "▾"}</span>
-            </div>
-          </button>
-          ${isOpen ? `<div class="cs-sec-body">${renderCsSectionBody(sec.key)}</div>` : ""}
+            ${rightControls}
+          </div>
+          ${isOpen ? `<div class="cs-sec-body">${renderCsSectionBody(sec.key)}</div>` : cnt > 0 ? renderCsPreviewStrip(sec.key) : ""}
         </div>
       `;
     })
     .join("");
 
-  // Past Visits Timeline (Green cards)
+  // Past Visits Calendar Date Thread — shows ONLY the clicked date's records
   const past = [...state.prescriptions]
     .filter((r) => r.patientId === p.id)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  document.getElementById("csPastVisitsHeader").textContent = past.length
-    ? `Last ${Math.min(past.length, 5)} Visits since ${formatDate(past[past.length - 1].date)}`
-    : "No previous visits recorded yet";
 
-  document.getElementById("csPastVisitsList").innerHTML = past
-    .slice(0, 5)
-    .map(
-      (r) => `
-      <div class="cs-past-card">
-        <div class="cs-past-card-head">
-          <div style="font-size:13px;color:var(--text-h1);"><strong>${formatDate(r.date)}</strong> · Appointment with <strong>${escapeHtml(state.doctor.name)}</strong></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-secondary sm" data-cs-copy-visit="${r.id}">Copy to Current</button>
-            <button type="button" class="btn-secondary sm" data-print-rx="${r.id}">🖨 Print</button>
+  const layoutEl = document.getElementById("csPastLayout");
+  const threadEl = document.getElementById("csDateThread");
+
+  if (!past.length) {
+    layoutEl.classList.add("empty");
+    threadEl.hidden = true;
+    threadEl.innerHTML = "";
+    document.getElementById("csPastVisitsHeader").textContent = "No previous visits recorded yet";
+    document.getElementById("csPastVisitsList").innerHTML = "";
+    return;
+  }
+
+  // Group records by unique date (newest first)
+  const grouped = [];
+  const byDate = new Map();
+  past.forEach((r) => {
+    if (!byDate.has(r.date)) {
+      const bucket = { date: r.date, records: [] };
+      byDate.set(r.date, bucket);
+      grouped.push(bucket);
+    }
+    byDate.get(r.date).records.push(r);
+  });
+
+  const visibleGroups = csShowAllVisits ? grouped : grouped.slice(0, 5);
+  layoutEl.classList.remove("empty");
+  threadEl.hidden = false;
+
+  // Auto-select latest date on first open; allow explicit null when user collapses
+  if (csSelectedVisitId === undefined || (csSelectedVisitId && !byDate.has(csSelectedVisitId))) {
+    csSelectedVisitId = grouped[0].date;
+  }
+
+  const fmtDayMon = (iso) => {
+    const dt = new Date(iso + "T00:00:00");
+    if (Number.isNaN(dt.getTime())) return { day: "—", mon: "" };
+    return {
+      day: String(dt.getDate()).padStart(2, "0"),
+      mon: dt.toLocaleDateString("en-US", { month: "short" }).toUpperCase(),
+    };
+  };
+
+  threadEl.innerHTML =
+    visibleGroups
+      .map((g) => {
+        const { day, mon } = fmtDayMon(g.date);
+        const count = g.records.length;
+        const dxList = g.records.flatMap((r) => r.diagnosis || []).join(", ") || "OPD Visit";
+        const isActive = g.date === csSelectedVisitId;
+        return `
+          <button
+            type="button"
+            class="cs-date-node ${isActive ? "active" : ""}"
+            data-cs-select-date="${g.date}"
+            title="${formatDate(g.date)} — ${escapeHtml(dxList)} (${count} record${count > 1 ? "s" : ""})"
+            aria-label="Show records for ${formatDate(g.date)}"
+            aria-expanded="${isActive ? "true" : "false"}"
+          >
+            <span class="cs-date-day">${day}</span>
+            <span class="cs-date-mon">${mon}</span>
+            ${count > 1 ? `<span class="cs-date-node-badge">${count}</span>` : ""}
+          </button>
+        `;
+      })
+      .join("") +
+    (grouped.length > 5
+      ? `<button type="button" class="cs-thread-more-btn" id="csThreadMoreBtn">${csShowAllVisits ? "Show Less ▴" : `View More (${grouped.length - 5})`}</button>`
+      : "");
+
+  const activeGroup = csSelectedVisitId ? byDate.get(csSelectedVisitId) : null;
+  document.getElementById("csPastVisitsHeader").textContent = activeGroup
+    ? `Showing ${activeGroup.records.length} record${activeGroup.records.length > 1 ? "s" : ""} from ${formatDate(activeGroup.date)} · ${grouped.length} date${grouped.length > 1 ? "s" : ""} available`
+    : `${grouped.length} past visit date${grouped.length > 1 ? "s" : ""} available — click a date on the left thread`;
+
+  const listEl = document.getElementById("csPastVisitsList");
+  if (!activeGroup) {
+    listEl.innerHTML = `<div class="cs-past-collapsed-hint">Click any date circle on the left calendar thread to view that visit's records.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = activeGroup.records
+    .map((r) => {
+      const vitalsBits = r.vitals
+        ? [
+            r.vitals.weight && `Weight: ${r.vitals.weight} kg`,
+            r.vitals.temp && `Temp: ${r.vitals.temp}°F`,
+            r.vitals.pulse && `Pulse: ${r.vitals.pulse} bpm`,
+            r.vitals.bp && `BP: ${r.vitals.bp}`,
+            r.vitals.spo2 && `SpO2: ${r.vitals.spo2}%`,
+          ].filter(Boolean)
+        : [];
+
+      return `
+        <div class="cs-past-card highlighted" id="cs-visit-${r.id}">
+          <div class="cs-past-card-head">
+            <div style="font-size:13px;color:var(--text-h1);"><strong>${formatDate(r.date)}</strong> · Appointment with <strong>${escapeHtml(state.doctor.name)}</strong></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-secondary sm" data-cs-copy-visit="${r.id}">Copy to Current</button>
+              <button type="button" class="btn-secondary sm" data-print-rx="${r.id}">🖨 Print</button>
+            </div>
           </div>
+          ${
+            vitalsBits.length
+              ? `<div class="cs-past-mini">
+                  <div class="cs-past-mini-head"><span>Vitals Signs</span><button type="button" class="link-btn" data-cs-copy-sec="vitals:${r.id}">Copy</button></div>
+                  <div style="font-size:12px;color:var(--brand);">${escapeHtml(vitalsBits.join(" · "))}</div>
+                </div>`
+              : ""
+          }
+          ${
+            r.complaints?.length || r.diagnosis?.length
+              ? `<div class="cs-past-mini">
+                  <div class="cs-past-mini-head"><span>Complaints &amp; Diagnosis</span><button type="button" class="link-btn" data-cs-copy-sec="cdx:${r.id}">Copy</button></div>
+                  <div style="font-size:12px;color:var(--brand);">${escapeHtml([...(r.complaints || []), ...(r.diagnosis || [])].join(" · "))}</div>
+                </div>`
+              : ""
+          }
+          ${
+            r.meds?.length
+              ? `<div class="cs-past-mini">
+                  <div class="cs-past-mini-head"><span>Medicines (${r.meds.length})</span><button type="button" class="link-btn" data-cs-copymeds="${r.id}">Copy</button></div>
+                  <div style="font-size:12px;color:var(--text-h2);">${r.meds.map((m) => `<strong>${escapeHtml(m.name)}</strong> (${escapeHtml(m.freq)}, ${escapeHtml(m.days)}d)`).join(" · ")}</div>
+                </div>`
+              : ""
+          }
+          ${
+            r.labs?.length
+              ? `<div class="cs-past-mini">
+                  <div class="cs-past-mini-head"><span>Diagnostic Tests</span><button type="button" class="link-btn" data-cs-copy-sec="labs:${r.id}">Copy</button></div>
+                  <div style="font-size:12px;color:var(--text-h2);">${escapeHtml(r.labs.join(" · "))}</div>
+                </div>`
+              : ""
+          }
+          ${
+            r.advice
+              ? `<div class="cs-past-mini">
+                  <div class="cs-past-mini-head"><span>Advice</span><button type="button" class="link-btn" data-cs-copy-sec="advice:${r.id}">Copy</button></div>
+                  <div style="font-size:12px;color:var(--text-h2);">${escapeHtml(r.advice)}</div>
+                </div>`
+              : ""
+          }
         </div>
-        ${
-          r.complaints?.length || r.diagnosis?.length
-            ? `<div class="cs-past-mini">
-                <div class="cs-past-mini-head"><span>Complaints &amp; Diagnosis</span></div>
-                <div style="font-size:12px;color:var(--brand);">${escapeHtml([...(r.complaints || []), ...(r.diagnosis || [])].join(" · "))}</div>
-              </div>`
-            : ""
-        }
-        ${
-          r.meds?.length
-            ? `<div class="cs-past-mini">
-                <div class="cs-past-mini-head"><span>Medicines (${r.meds.length})</span><button type="button" class="link-btn" data-cs-copymeds="${r.id}">Copy</button></div>
-                <div style="font-size:12px;color:var(--text-h2);">${r.meds.map((m) => `<strong>${escapeHtml(m.name)}</strong> (${escapeHtml(m.freq)}, ${escapeHtml(m.days)}d)`).join(" · ")}</div>
-              </div>`
-            : ""
-        }
-      </div>
-    `
-    )
+      `;
+    })
     .join("");
 }
 
@@ -4502,6 +4838,18 @@ function initEvents() {
       renderCaseStudy();
     }
   });
+  document.getElementById("csAccordion").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.id?.startsWith("csInp_")) {
+      e.preventDefault();
+      const field = e.target.id.replace("csInp_", "");
+      const val = e.target.value.trim();
+      if (val && csDraft && Array.isArray(csDraft[field]) && !csDraft[field].includes(val)) {
+        csDraft[field].push(val);
+        csOpenSections.add(field);
+        renderCaseStudy();
+      }
+    }
+  });
 
   // Eye icon opens the Recent Values & 1400px Past Vitals History modal
   document.getElementById("ppToggleTrendVisBtn").addEventListener("click", () => {
@@ -5023,6 +5371,27 @@ function initEvents() {
     }
   });
 
+  // Queue Board bottom-right Reset Data button (restores all 5 tokens without leaving Queue Board)
+  document.getElementById("qbResetDemoBtn").addEventListener("click", () => {
+    if (confirm("Reset all token patient data back to the default state?")) {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem("welldone_qb_mode");
+      localStorage.removeItem("welldone_pp_layout");
+      localStorage.removeItem("welldone_pp_managed_cards");
+      state = createDefaultState();
+      qbTab = "queue";
+      qbViewMode = "cards";
+      ppLayoutMode = "clinical";
+      ppManagedCards = { dental: false, vaccination: true, growth: true };
+      activeQueueId = state.queue[0]?.id || null;
+      profilePatientId = state.patients[0]?.id || null;
+      if (activeQueueId) loadDraftForPatient(state.queue[0].patientId);
+      syncChrome();
+      renderQueueBoard();
+      showToast("All token patient data has been reset!", "success");
+    }
+  });
+
   // Dashboard buttons
   document.getElementById("dashAddPatientBtn").addEventListener("click", () => openModal("patientModalBackdrop"));
   document.getElementById("dashStartRxBtn").addEventListener("click", () => setView("rx"));
@@ -5525,11 +5894,138 @@ function initEvents() {
       setView("case-preview");
       return;
     }
-    const csTog = e.target.closest("[data-cs-toggle]")?.dataset.csToggle;
-    if (csTog) {
-      csOpenSection = csOpenSection === csTog ? "" : csTog;
+    const csMin = e.target.closest("[data-cs-min]")?.dataset.csMin;
+    if (csMin) {
+      csOpenSections.delete(csMin);
+      csOpenGroupMenuKey = null;
       renderCaseStudy();
       return;
+    }
+
+    const csClearSec = e.target.closest("[data-cs-clear-sec]")?.dataset.csClearSec;
+    if (csClearSec) {
+      clearCsSectionData(csClearSec);
+      renderCaseStudy();
+      showToast("Section data cleared.", "info");
+      return;
+    }
+
+    const csPvRm = e.target.closest("[data-cs-pv-rm]")?.dataset.csPvRm;
+    if (csPvRm) {
+      e.stopPropagation();
+      const [secKey, idxOrField] = csPvRm.split(":");
+      if (secKey === "vitals") {
+        csDraft.vitals[idxOrField] = "";
+      } else if (secKey === "summary") {
+        csDraft.summary = "";
+      } else if (secKey === "followup") {
+        csDraft.followupDate = "";
+      } else if (secKey === "medicines") {
+        csDraft.meds.splice(Number(idxOrField), 1);
+      } else if (secKey === "investigation") {
+        csDraft.investigations.splice(Number(idxOrField), 1);
+      } else if (Array.isArray(csDraft[secKey])) {
+        csDraft[secKey].splice(Number(idxOrField), 1);
+      }
+      renderCaseStudy();
+      return;
+    }
+
+    const csSecHist = e.target.closest("[data-cs-sec-history]")?.dataset.csSecHistory;
+    if (csSecHist) {
+      const p = getPatient(profilePatientId);
+      const latest = [...state.prescriptions]
+        .filter((r) => r.patientId === p?.id)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+      if (!latest) {
+        showToast("No past visit history found for this patient.", "warning");
+        return;
+      }
+      if (csSecHist === "medicines") {
+        csDraft.meds = JSON.parse(JSON.stringify(latest.meds || []));
+      } else if (csSecHist === "diagnostics") {
+        csDraft.diagnostics = [...(latest.labs || [])];
+      } else if (csSecHist === "advice") {
+        csDraft.advice = Array.isArray(latest.advice) ? [...latest.advice] : latest.advice ? [String(latest.advice)] : [];
+      } else if (csSecHist === "complaints") {
+        csDraft.complaints = [...(latest.complaints || [])];
+      } else if (csSecHist === "diagnosis") {
+        csDraft.diagnosis = [...(latest.diagnosis || [])];
+      } else {
+        showToast("No previous entries for this section.", "info");
+        return;
+      }
+      renderCaseStudy();
+      showToast(`Loaded ${csSecHist} from ${formatDate(latest.date)}.`, "success");
+      return;
+    }
+
+    const csCreateGrp = e.target.closest("[data-cs-create-group]")?.dataset.csCreateGroup;
+    if (csCreateGrp) {
+      const items = getSectionItemsForGroup(csCreateGrp);
+      if (!items.length) {
+        showToast("Add at least one item before creating a group.", "warning");
+        return;
+      }
+      const name = prompt(`Save current ${csCreateGrp} as a Group (e.g., "Round 2 Set" or "xyz"):`);
+      if (!name || !name.trim()) return;
+      if (!state.csGroups) state.csGroups = {};
+      if (!state.csGroups[csCreateGrp]) state.csGroups[csCreateGrp] = [];
+      state.csGroups[csCreateGrp].unshift({
+        id: uid("grp"),
+        name: name.trim(),
+        items,
+      });
+      saveState();
+      renderCaseStudy();
+      showToast(`Group "${name.trim()}" saved!`, "success");
+      return;
+    }
+
+    const csGrpTog = e.target.closest("[data-cs-group-toggle]")?.dataset.csGroupToggle;
+    if (csGrpTog) {
+      csOpenGroupMenuKey = csOpenGroupMenuKey === csGrpTog ? null : csGrpTog;
+      renderCaseStudy();
+      return;
+    }
+
+    const csGrpApply = e.target.closest("[data-cs-group-apply]")?.dataset.csGroupApply;
+    if (csGrpApply) {
+      const [secKey, gId] = csGrpApply.split(":");
+      const grp = (state.csGroups?.[secKey] || []).find((g) => g.id === gId);
+      if (grp) {
+        applyGroupToSection(secKey, grp.items);
+        csOpenGroupMenuKey = null;
+        renderCaseStudy();
+        showToast(`Loaded group "${grp.name}"!`, "success");
+      }
+      return;
+    }
+
+    const csGrpDel = e.target.closest("[data-cs-group-del]")?.dataset.csGroupDel;
+    if (csGrpDel) {
+      const [secKey, gId] = csGrpDel.split(":");
+      state.csGroups[secKey] = (state.csGroups?.[secKey] || []).filter((g) => g.id !== gId);
+      saveState();
+      renderCaseStudy();
+      showToast("Group deleted.", "info");
+      return;
+    }
+
+    const csTog = e.target.closest("[data-cs-toggle]")?.dataset.csToggle;
+    if (csTog) {
+      if (e.target.closest(".cs-sec-tools")) return;
+      if (csOpenSections.has(csTog)) csOpenSections.delete(csTog);
+      else csOpenSections.add(csTog);
+      csOpenGroupMenuKey = null;
+      renderCaseStudy();
+      return;
+    }
+
+    // Close Select Group menu if clicking outside it
+    if (csOpenGroupMenuKey && !e.target.closest(".cs-group-anchor")) {
+      csOpenGroupMenuKey = null;
+      renderCaseStudy();
     }
     const csAddField = e.target.closest("[data-cs-add]")?.dataset.csAdd;
     if (csAddField) {
@@ -5601,16 +6097,73 @@ function initEvents() {
       renderCaseStudy();
       return;
     }
+    // Calendar date thread click -> show ONLY that date's records & auto-hide previous date
+    const selectDate = e.target.closest("[data-cs-select-date]")?.dataset.csSelectDate;
+    if (selectDate) {
+      csSelectedVisitId = csSelectedVisitId === selectDate ? null : selectDate;
+      renderCaseStudy();
+      if (csSelectedVisitId) {
+        const listEl = document.getElementById("csPastVisitsList");
+        if (listEl) listEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      return;
+    }
+
+    if (e.target.closest("#csThreadMoreBtn")) {
+      csShowAllVisits = !csShowAllVisits;
+      renderCaseStudy();
+      return;
+    }
+
     const copyVisitId = e.target.closest("[data-cs-copy-visit]")?.dataset.csCopyVisit;
     if (copyVisitId) {
       const old = state.prescriptions.find((r) => r.id === copyVisitId);
       if (old) {
-        csDraft.complaints = [...(old.complaints || [])];
-        csDraft.diagnosis = [...(old.diagnosis || [])];
-        csDraft.meds = JSON.parse(JSON.stringify(old.meds || []));
-        csDraft.diagnostics = [...(old.labs || [])];
+        applyVisitToCsDraft(old);
         renderCaseStudy();
-        showToast("Previous visit copied into active Case Study.", "success");
+        const cardEl = document.getElementById("view-case-study");
+        if (cardEl) cardEl.scrollTo({ top: 0, behavior: "smooth" });
+        showToast(`Copied visit (${formatDate(old.date)}) — all filled sections opened!`, "success");
+      }
+      return;
+    }
+    const copySecRef = e.target.closest("[data-cs-copy-sec]")?.dataset.csCopySec;
+    if (copySecRef) {
+      const [sec, rxId] = copySecRef.split(":");
+      const old = state.prescriptions.find((r) => r.id === rxId);
+      if (old && csDraft) {
+        if (sec === "vitals" && old.vitals) {
+          const bpParts = String(old.vitals.bp || "").split("/");
+          csDraft.vitals = {
+            ...csDraft.vitals,
+            weight: old.vitals.weight ?? csDraft.vitals.weight,
+            height: old.vitals.height ?? csDraft.vitals.height,
+            temp: old.vitals.temp ?? csDraft.vitals.temp,
+            pulse: old.vitals.pulse ?? csDraft.vitals.pulse,
+            spo2: old.vitals.spo2 ?? csDraft.vitals.spo2,
+            sys: bpParts[0]?.trim() || csDraft.vitals.sys,
+            dia: bpParts[1]?.trim() || csDraft.vitals.dia,
+          };
+          csOpenSections.add("vitals");
+          showToast("Vitals copied & opened!", "success");
+        } else if (sec === "cdx") {
+          csDraft.complaints = [...(old.complaints || [])];
+          csDraft.diagnosis = [...(old.diagnosis || [])];
+          if (old.complaints?.length) csOpenSections.add("complaints");
+          if (old.diagnosis?.length) csOpenSections.add("diagnosis");
+          showToast("Complaints & Diagnosis copied & opened!", "success");
+        } else if (sec === "labs") {
+          csDraft.diagnostics = [...(old.labs || [])];
+          csOpenSections.add("diagnostics");
+          showToast("Diagnostic Tests copied & opened!", "success");
+        } else if (sec === "advice") {
+          csDraft.advice = Array.isArray(old.advice) ? [...old.advice] : old.advice ? [String(old.advice)] : [];
+          csOpenSections.add("advice");
+          showToast("Advice copied & opened!", "success");
+        }
+        renderCaseStudy();
+        const cardEl = document.getElementById("view-case-study");
+        if (cardEl) cardEl.scrollTo({ top: 0, behavior: "smooth" });
       }
       return;
     }
@@ -5619,9 +6172,11 @@ function initEvents() {
       const old = state.prescriptions.find((r) => r.id === copyMedsId);
       if (old) {
         csDraft.meds = JSON.parse(JSON.stringify(old.meds || []));
-        csOpenSection = "medicines";
+        csOpenSections.add("medicines");
         renderCaseStudy();
-        showToast("Medicines copied!", "info");
+        const cardEl = document.getElementById("view-case-study");
+        if (cardEl) cardEl.scrollTo({ top: 0, behavior: "smooth" });
+        showToast("Medicines copied & opened!", "success");
       }
       return;
     }
@@ -5634,9 +6189,10 @@ function initEvents() {
         csDraft.meds = JSON.parse(JSON.stringify(t.meds || []));
         csDraft.diagnostics = [...(t.diagnostics || [])];
         csDraft.advice = [...(t.advice || [])];
+        expandPopulatedCsSections();
         document.getElementById("templatesDrawerBackdrop").hidden = true;
         renderCaseStudy();
-        showToast(`Applied template "${t.title}"`, "success");
+        showToast(`Applied template "${t.title}" — sections opened!`, "success");
       }
       return;
     }

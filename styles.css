@@ -944,6 +944,10 @@ button {
   background: var(--brand);
 }
 
+.qb-count-pill.green {
+  background: #16A34A;
+}
+
 .qb-count-pill.orange {
   background: var(--warning);
 }

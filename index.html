@@ -420,6 +420,20 @@
               </table>
             </div>
           </div>
+
+          <!-- Bottom-Right Floating Reset Button (Restores All Demo Tokens) -->
+          <button
+            type="button"
+            class="qb-reset-fab"
+            id="qbResetDemoBtn"
+            title="Reset all token & patient demo data back to initial state"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 3v5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Reset Data</span>
+          </button>
         </section>
 
         <!-- ================= VIEW: PATIENT PROFILE DASHBOARD ================= -->
@@ -628,9 +642,14 @@
             <!-- 11 Color-Coded Collapsible EMR Accordion Sections -->
             <div class="cs-accordion" id="csAccordion"></div>
 
-            <!-- Past Visits Timeline Cards -->
-            <div class="cs-past-header" id="csPastVisitsHeader"></div>
-            <div class="cs-past-visits" id="csPastVisitsList"></div>
+            <!-- Past Visits Calendar Thread + Cards -->
+            <div class="cs-past-layout" id="csPastLayout">
+              <nav class="cs-date-thread" id="csDateThread" aria-label="Past record dates"></nav>
+              <div class="cs-past-col">
+                <div class="cs-past-header" id="csPastVisitsHeader"></div>
+                <div class="cs-past-visits" id="csPastVisitsList"></div>
+              </div>
+            </div>
           </div>
         </section>
 
